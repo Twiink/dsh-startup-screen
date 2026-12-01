@@ -2,25 +2,34 @@
 
 [![smoke](https://github.com/QIFANAI/dsh-startup-screen/actions/workflows/test.yml/badge.svg)](https://github.com/QIFANAI/dsh-startup-screen/actions/workflows/test.yml)
 
-DeepSeek Harness 的开机启动动画插件：**黑幕标识 → 过曝洗白 → 暖白档案底板 →
-五步访问授权 → 色散故障揭幕**。不是播片，每一步都能交互、能跳过、能改文案。
+DeepSeek Harness 的开机启动动画插件：**蓝色粒子鲸鱼 → 六步档案授权 → 欢迎终幕**。
 
-当前版本 **1.6.1**：完整素材开源版——原片台词、界面音效与循环 BGM 随仓库与
-Release 完整发布，安装后即是完整观感。1.6.0 的中文 500 字重与实时 Canvas
-光场（星尘 / 贝塞尔流光 / 数据雨 / 底部水线）保持不变。
+当前版本 **1.7.0**：融合粒子鲸鱼，源码按 HTML 模板、CSS 和 JS 模块拆分；
+新增**默认关闭**的手机验证器 TOTP 解锁与一次性恢复码。默认采用深蓝档案设计，保留双主题、语音和音效。
 
-| 暗色 | 浅色 |
+| 深蓝 · 粒子鲸鱼 | 浅蓝 · 档案 |
 |---|---|
-| ![暗色主题](docs/screenshots/dark.webp) | ![浅色主题](docs/screenshots/light.webp) |
+| ![深蓝粒子鲸鱼](docs/screenshots/blue-whale.png) | ![浅蓝档案](docs/screenshots/light-blue.png) |
 
 ## 特性
 
-- **六幕连贯序列**：厂牌标识、过曝洗白、档案底板、五步授权、揭幕，节奏由音频时长驱动。
-- **可交互**：前两步要点按钮或按 Enter；右上角可跳过，Esc 也行。
+- **独立开场与完整六步**：蓝色粒子开场后，依次为访问许可、身份资料、接收需求、读取权限、核验通过、欢迎终幕。
+- **粒子贯穿流程**：第三步重新汇聚鲸鱼，第四步分流为数据轨迹，第五步衔接原有核验环；保留品牌、自检、进度和日志布局。
+- **可交互**：前两步要点按钮或按 Enter；启用解锁时必须通过验证码，Esc 只跳过动画。
 - **活体背景**：Canvas 星尘与流光常驻，中心区域自动降亮，不压标题。
 - **真声 + 合成双轨**：有素材用素材，缺素材自动回落 TTS / WebAudio 合成音。
-- **33 项设置**：身份名称、编号、权限等级、配色、速度、音色、逐句文案，改完立即生效。
+- **可配置欢迎语与身份资料**：名称、编号、权限等级、欢迎语模板、各步标题/按钮/说明和字段显隐均可配置，保存后可立即预览。
+- **减少动态效果**：遵循系统设置，也可在画面右上角关闭动态效果；完整鲸鱼与六步内容仍会显示。
 - **真数据自检**：右侧 `SELF-CHECK` 五项从宿主上下文读取，不是装饰。
+
+## 可选启动解锁
+
+在 **设置 → 启动动画 → 启动解锁** 中绑定手机验证器，输入验证码并保存恢复码后启用。
+默认关闭；启用后，同一标签页刷新无需重输，关闭标签页或重启后重新验证。
+跳过动画、关闭动画及“恢复默认”都不会解除已启用的验证。
+
+源码结构、绑定与恢复流程、接口和验证命令见 [开发说明](docs/development.md)。
+直接打开 [仓库离线预览](package/preview/index.html) 可查看当前源码的效果，无需安装插件。
 
 ## 安装
 
@@ -39,7 +48,7 @@ Release 完整发布，安装后即是完整观感。1.6.0 的中文 500 字重�
 3. 安装并重启：
 
 ```bash
-dsh plugin --profile desktop add ./dsh-startup-screen-1.6.1.tgz
+dsh plugin --profile desktop add ./dsh-startup-screen-1.7.0.tgz
 dsh plugin --profile desktop list
 ```
 
@@ -48,7 +57,8 @@ dsh plugin --profile desktop list
 ```bash
 git clone https://github.com/QIFANAI/dsh-startup-screen.git
 cd dsh-startup-screen
-npm --prefix package test     # 352 项冒烟断言
+npm --prefix package ci
+npm --prefix package test     # 原有 352 项冒烟断言 + TOTP 单元测试
 scripts/build.cmd             # 产出 releases/*.tgz
 ```
 
@@ -62,9 +72,11 @@ scripts/build.cmd             # 产出 releases/*.tgz
 
 ```text
 ├─ package/              插件源码（可编辑、可 npm pack）
-│  ├─ lib/               index.js(Host) / splash.js / splash.css / client.js / assets
-│  ├─ test/              4 套冒烟测试，352 项
+│  ├─ src/               Host / 启动运行时 / HTML 模板 / CSS / 设置 / 验证模块
+│  ├─ lib/               构建后的插件入口、脚本、样式与音频素材
+│  ├─ test/              4 套冒烟测试 + TOTP 单元测试 + 浏览器测试
 │  ├─ preview/           离线预览页（双击 index.html 即可看）
+│  ├─ build.mjs          esbuild 构建入口
 │  └─ tools/             开发期工具（不参与打包）
 ├─ installer/            一键安装包素材（安装/验收/卸载脚本 + 给 DSH 的 AGENTS.md）
 ├─ docs/                 截图与工程记录
@@ -81,6 +93,8 @@ node package/test/smoke-splash.mjs        # 单跑某一套
 
 改视觉必须用无头截图核对**暗色和浅色两套**；改断言要做反向验证
 （先喂一个已知缺陷，确认断言会红），防止恒真绿灯。
+
+源码改动后先 `npm --prefix package run build`；打包会自动构建。浏览器测试命令见开发说明。
 
 更多硬约束（窗口按钮归属、autoplay 策略、profile 独占）见
 [docs/findings.md](docs/findings.md)。

@@ -1,0 +1,109 @@
+/* ── 底板 ───────────────────────────────────────────────────────────────── */
+.dsu-plate {
+  position: absolute;
+  inset: 0;
+  background:
+    var(--dsu-brush),
+    radial-gradient(120% 90% at 78% 12%, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0) 55%),
+    linear-gradient(168deg, var(--dsu-bg-2) 0%, var(--dsu-bg) 42%, var(--dsu-bg) 100%);
+  background-size: 420px 420px, auto, auto;
+  /* overlay 的中性点是 50% 灰，而 feTurbulence 的均值正好 0.5 ——
+     所以噪声只增加局部对比（"加工面"的细节），不改变整体亮度，
+     深浅两套主题都不会被洗淡。这是选 overlay 而不是普通叠加的原因。 */
+  background-blend-mode: overlay, normal, normal;
+  opacity: 0;
+}
+
+.dsu-dark .dsu-plate {
+  background:
+    var(--dsu-brush),
+    radial-gradient(120% 90% at 78% 12%, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0) 55%),
+    linear-gradient(168deg, var(--dsu-bg-2) 0%, var(--dsu-bg) 42%, var(--dsu-bg) 100%);
+  background-size: 420px 420px, auto, auto;
+  background-blend-mode: overlay, normal, normal;
+}
+
+/* 底板上那道固定的斜向掠光。
+   纹理已经交给 .dsu-plate 的 --dsu-brush 层了，这里只留光。
+   注意不用 mix-blend-mode：参考片那套色散层依赖层叠上下文，
+   底板一旦新建隔离层，故障效果会在中途变样。 */
+.dsu-plate::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(103deg,
+      rgba(255, 255, 255, 0) 30%,
+      rgba(255, 255, 255, 0.055) 46%,
+      rgba(255, 255, 255, 0) 62%);
+}
+
+/* 掠光扫过：洗白完成那一刻，一道宽而软的高光横掠底板一次。
+   静态高光只能让人看到"有块亮斑"，动一下才知道那是反光 —— 这是"金属面
+   被灯扫过"的读法。用 transform 位移（走合成层），不碰 top/left。 */
+.dsu-sheen {
+  position: absolute;
+  top: -10%;
+  bottom: -10%;
+  left: 0;
+  width: 46%;
+  z-index: 14;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  transform: translateX(-72%);
+  background: linear-gradient(100deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.10) 34%,
+    rgba(255, 255, 255, 0.22) 50%,
+    rgba(255, 255, 255, 0.10) 66%,
+    rgba(255, 255, 255, 0) 100%);
+}
+.dsu-dark .dsu-sheen {
+  background: linear-gradient(100deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.045) 34%,
+    rgba(255, 255, 255, 0.09) 50%,
+    rgba(255, 255, 255, 0.045) 66%,
+    rgba(255, 255, 255, 0) 100%);
+}
+.dsu-sheen.dsu-go { animation: dsu-sheen 1250ms cubic-bezier(0.32, 0, 0.68, 1) 1 forwards; }
+@keyframes dsu-sheen {
+  0% { opacity: 0; transform: translateX(-72%); }
+  12% { opacity: 1; }
+  78% { opacity: 0.85; }
+  100% { opacity: 0; transform: translateX(232%); }
+}
+
+/* 背景里若隐若现的档案面板（参考片右侧极淡的方块群） */
+.dsu-watermark {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.dsu-wm {
+  position: absolute;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
+  border: 1px solid var(--dsu-hair-soft);
+  /* 分层景深：面板原来和底板完全同平面，读起来是"贴纸"。
+     给一层向下的投影 + 内顶高光，就像档案柜抽屉浮在底板上。 */
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.dsu-dark .dsu-wm {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0));
+  /* 暗底上投影要更重才看得出层次，否则纯黑投影等于没画 */
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+/* 细颗粒噪点，让大色块不"塑料"。0.05 在暗底上几乎看不见，
+   提到 0.075 才有一点胶片颗粒，同时不影响文字可读性。 */
+.dsu-grain {
+  position: absolute;
+  inset: -50%;
+  opacity: 0.075;
+  transition: opacity 300ms ease;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/></filter><rect width='120' height='120' filter='url(%23n)' opacity='0.6'/></svg>");
+}

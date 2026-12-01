@@ -1,0 +1,201 @@
+/* src/styles/verification.css */
+#dsh-startup-auth {
+  --auth-bg: #eceae6;
+  --auth-ink: #161616;
+  --auth-line: #77736c;
+  margin: auto;
+  border: 1px solid var(--auth-line);
+  padding: 0;
+  width: min(440px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  color: var(--auth-ink);
+  background: var(--auth-bg);
+  box-shadow: 0 18px 70px #0005;
+  font:
+    16px/1.6 "Noto Sans SC",
+    "Microsoft YaHei",
+    system-ui,
+    sans-serif;
+}
+#dsh-startup-auth[data-theme=dark] {
+  --auth-bg: #0b1830;
+  --auth-ink: #edf3ff;
+  --auth-line: #6d8ee0;
+}
+#dsh-startup-auth::backdrop {
+  background: #0007;
+}
+#dsh-startup-auth:not([open]) {
+  display: none;
+}
+#dsh-startup-auth .dsu-auth-form {
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+#dsh-startup-auth h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 500;
+}
+#dsh-startup-auth p {
+  margin: 0;
+}
+#dsh-startup-auth label {
+  font-size: 14px;
+}
+#dsh-startup-auth input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 52px;
+  padding: 10px 12px;
+  border: 1px solid var(--auth-line);
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: 28px/1.3 ui-monospace, monospace;
+  letter-spacing: .36em;
+}
+#dsh-startup-auth input[name=recoveryCode] {
+  font-size: 16px;
+  letter-spacing: .05em;
+}
+#dsh-startup-auth button {
+  min-height: 48px;
+  border: 1px solid var(--auth-line);
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+#dsh-startup-auth button[type=submit] {
+  color: #fff;
+  background: #304fb5;
+  border-color: #7194ff;
+}
+#dsh-startup-auth [hidden] {
+  display: none;
+}
+#dsh-startup-auth :focus-visible {
+  outline: 3px solid #2874db;
+  outline-offset: 3px;
+}
+#dsh-startup-auth [aria-invalid=true] {
+  border-color: #d43125;
+}
+#dsu-auth-message {
+  min-height: 1.6em;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+#dsh-startup-auth .dsu-auth-identity {
+  border-block: 1px solid var(--auth-line);
+  font-size: 12px;
+}
+#dsh-startup-auth .dsu-auth-identity > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 5px 2px;
+}
+#dsh-startup-auth .dsu-auth-identity b {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+#dsh-startup-auth.dsu-auth-inline {
+  width: min(360px, calc(100vw - 40px));
+  inset: 54% auto auto 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  max-height: calc(46dvh - 30px);
+}
+#dsh-startup-auth.dsu-auth-inline::backdrop {
+  background: transparent;
+}
+#dsh-startup-auth.dsu-auth-inline .dsu-auth-form {
+  padding: 0 3px 12px;
+  gap: 8px;
+}
+#dsh-startup-auth.dsu-auth-inline h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+#dsh-startup-auth.dsu-auth-inline #dsu-auth-description {
+  order: 8;
+  font-size: 11px;
+  text-align: center;
+}
+#dsh-startup-auth.dsu-auth-inline label {
+  font-size: 12px;
+}
+#dsh-startup-auth.dsu-auth-inline input {
+  min-height: 47px;
+  font-size: 24px;
+  background: var(--auth-bg);
+}
+#dsh-startup-auth.dsu-auth-inline .dsu-auth-recovery {
+  border: 0;
+  min-height: 32px;
+  font-size: 12px;
+}
+#dsh-startup-root.dsu-auth-stage .dsu-action {
+  visibility: hidden;
+}
+@media (max-height: 640px) {
+  #dsh-startup-auth.dsu-auth-inline {
+    inset: 12px auto auto 50%;
+    max-height: calc(100dvh - 24px);
+    padding: 16px;
+    background: var(--auth-bg);
+    border: 1px solid var(--auth-line);
+  }
+  #dsh-startup-auth.dsu-auth-inline::backdrop {
+    background: #071020aa;
+  }
+}
+@media (max-width: 600px) and (min-height: 641px) {
+  #dsh-startup-auth.dsu-auth-inline {
+    top: 45%;
+    max-height: calc(55dvh - 24px);
+  }
+  #dsh-startup-root.dsu-auth-stage .dsu-center {
+    top: 35%;
+  }
+}
+
+/* src/styles/critical.css */
+html.dsu-lock,
+html.dsu-lock body {
+  overflow: hidden !important;
+}
+#dsh-startup-root.dsu-boot {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  background: #000;
+  color: #eee;
+  display: grid;
+  place-items: center;
+}
+.dsu-emergency {
+  max-width: 28rem;
+  padding: 2rem;
+  font: 16px/1.6 system-ui, sans-serif;
+  text-align: center;
+}
+.dsu-emergency button {
+  margin-top: 1rem;
+  padding: .75rem 1.5rem;
+  font: inherit;
+  cursor: pointer;
+}

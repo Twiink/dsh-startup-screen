@@ -130,7 +130,7 @@ check('没有 Config 导出（普通对象不是 schemastery schema）', mod.Con
 
 console.log('\n[2] apply(ctx)：路由与注入')
 mod.apply(ctx)
-check('注册了 4 条路由', ROUTES.size === 4, [...ROUTES.keys()].join(' | '))
+check('注册了 8 条路由', ROUTES.size === 8, [...ROUTES.keys()].join(' | '))
 check('注册了 1 个 tapIndex', TAPS.length === 1)
 check('用了 ctx.effect 管理生命周期', effects === 1, String(effects))
 
@@ -214,8 +214,8 @@ check('身份编号留空 + 英文名 → 自动派生 ADALOVELACE', JSON.parse(
 r = await call('exact /dsh-startup/config', 'POST', JSON.stringify({ patch: { speed: 0.01, theme: 'neon', accent: 'javascript:alert(1)' } }))
 cfg = JSON.parse(r.body)
 check('speed 低于下限被夹到 0.35', cfg.config.speed === 0.35, String(cfg.config.speed))
-check('非法 theme 回落到 light', cfg.config.theme === 'light', cfg.config.theme)
-check('非法颜色回落到默认橙', cfg.config.accent === '#ff7500', cfg.config.accent)
+check('非法 theme 回落到深蓝默认值', cfg.config.theme === 'dark', cfg.config.theme)
+check('非法颜色回落到默认蓝', cfg.config.accent === '#4d6bfe', cfg.config.accent)
 
 r = await call('exact /dsh-startup/config', 'POST', JSON.stringify({ patch: { bgmVolume: 9 } }))
 check('bgmVolume 超上限被夹到 1', JSON.parse(r.body).config.bgmVolume === 1, String(JSON.parse(r.body).config.bgmVolume))
@@ -240,29 +240,28 @@ rejectNext = undefined
 
 /** 从注入结果里精确抠出内联 JSON 载荷（window.__DSH_STARTUP__= ... ;BOOTSTRAP） */
 function inlinePayload(html) {
-  const a = html.indexOf('window.__DSH_STARTUP__=')
-  const b = html.indexOf(';(function(){try{', a)
-  return a === -1 || b === -1 ? '' : html.slice(a + 'window.__DSH_STARTUP__='.length, b)
+  const match = /<script id="dsh-startup-data" type="application\/json">([\s\S]*?)<\/script>/.exec(html)
+  return match ? match[1] : ''
 }
 
 console.log('\n[6] index.html 注入（源: ' + REAL_INDEX.path + '）')
 const before = REAL_INDEX.html
 const after = TAPS[0](before)
-check('注入了 splash.css <link>', after.includes('<link rel="stylesheet" href="/dsh-startup/splash.css">'))
-check('注入了首屏兜底 <style>', after.includes('id="dsh-startup-critical"') && after.includes('dsu-boot'))
+check('注入了 splash.css <link>', after.includes('<link rel="stylesheet" href="dsh-startup/splash.css">'))
+check('注入了独立首屏样式', after.includes('id="dsh-startup-critical"') && after.includes('dsu-boot'))
 check('注入了挂载点 div', after.includes('<div id="dsh-startup-root" class="dsu-root dsu-boot">'))
-check('注入了 window.__DSH_STARTUP__ 配置', /^\{"enabled":/.test(inlinePayload(after)), inlinePayload(after).slice(0, 60))
+check('注入了不可执行的 JSON 配置', /^\{"config":/.test(inlinePayload(after)), inlinePayload(after).slice(0, 60))
 check('内联载荷是合法 JSON', (() => { try { JSON.parse(inlinePayload(after)); return true } catch { return false } })())
 /* 批次 3：真实自检事实走同一个载荷，但**不进**用户配置文件 */
 check('载荷里带真实自检事实 facts', /"facts":/.test(inlinePayload(after)))
 check('facts 里有 ready/hash 字段（取不到也是合法结构）', (() => {
-  try { const p = JSON.parse(inlinePayload(after)); return !!(p.facts && 'ready' in p.facts && p.facts.hash) } catch { return false }
+  try { const p = JSON.parse(inlinePayload(after)).config; return !!(p.facts && 'ready' in p.facts && p.facts.hash) } catch { return false }
 })())
 /* 设置面板顶部的版本号：Host 从自己的 package.json 读出来，再交给浏览器半侧 */
 const pkgVersion = JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, 'package.json'), 'utf8')).version
-check('注入了 window.__DSH_STARTUP_VERSION__', after.includes('window.__DSH_STARTUP_VERSION__='), '')
-check('注入的版本号 = package.json 的 version', after.includes('window.__DSH_STARTUP_VERSION__=' + JSON.stringify(pkgVersion)), pkgVersion)
-check('注入了 defer 运行时脚本', after.includes('<script defer src="/dsh-startup/splash.js"></script>'))
+check('注入了版本元数据', !!JSON.parse(inlinePayload(after)).version)
+check('注入的版本号 = package.json 的 version', JSON.parse(inlinePayload(after)).version === pkgVersion, pkgVersion)
+check('注入了 defer 运行时脚本', after.includes('<script defer src="dsh-startup/splash.js"></script>'))
 check('配置落在 </head> 之前', after.indexOf('dsh-startup-critical') < after.indexOf('</head>'))
 check('挂载点紧跟 <body>', /<body>\s*<div id="dsh-startup-root"/.test(after))
 check('幂等：二次调用不重复注入', TAPS[0](after) === after)
@@ -275,7 +274,7 @@ const payload = inlinePayload(TAPS[0](before))
 check('尖括号被转义成 \\u003c', payload.includes('\\u003c'), payload.slice(0, 120))
 check('载荷里没有 </script>', !payload.includes('</script>'))
 check('转义后仍是合法 JSON 且值可还原', (() => {
-  try { return JSON.parse(payload).identity === '</script><img src=x onerror=alert(1)>' } catch { return false }
+  try { return JSON.parse(payload).config.identity === '</script><img src=x onerror=alert(1)>' } catch { return false }
 })())
 
 fs.rmSync(SMOKE_HOME, { recursive: true, force: true })

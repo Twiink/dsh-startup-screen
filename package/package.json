@@ -1,7 +1,7 @@
 {
   "name": "dsh-startup-screen",
-  "version": "1.6.1",
-  "description": "DeepSeek Harness 启动界面与启动动画：黑幕 DeepSeek 标识 → 过曝洗白 → 暖白档案底板 → 交互式访问授权序列（需要访问许可 / 身份资料确认 / 接收访问需求 / 开始读取权限 / 读取完毕·核验通过 / 欢迎访问）。中文主字 + 英文等宽副标题，真声素材 + 界面音效，身份名称等参数在 DSH 设置页可改。web profile 与 DeepSeek Harness Desktop 桌面端通用。",
+  "version": "1.7.0",
+  "description": "DeepSeek Harness 启动界面：蓝色粒子鲸鱼与深蓝档案融合，完整保留访问许可、身份资料、接收需求、读取权限、核验通过及欢迎终幕六步。欢迎语和用户资料可配置，支持默认关闭的手机验证器 TOTP。HTML、CSS、JS 按职责拆分，支持 web profile 与 Desktop。",
   "keywords": [
     "dsh",
     "dsh-plugin",
@@ -21,7 +21,7 @@
   "files": [
     "lib",
     "test",
-    "preview/index.html",
+    "preview",
     "open-preview.sh",
     "打开预览.cmd",
     "安装.cmd",
@@ -30,10 +30,17 @@
     "INSTALL.md",
     "DESKTOP.md",
     "AUDIO-FIELDS.md",
-    "LICENSE"
+    "LICENSE",
+    "src",
+    "build.mjs",
+    "THIRD-PARTY-NOTICES.md"
   ],
   "scripts": {
-    "test": "node test/smoke-host.mjs && node test/smoke-splash.mjs && node test/smoke-client.mjs && node test/smoke-desktop-boot.mjs"
+    "build": "node build.mjs",
+    "pretest": "npm run build",
+    "test": "node test/smoke-host.mjs && node test/smoke-splash.mjs && node test/smoke-client.mjs && node test/smoke-desktop-boot.mjs && node --test test/*.test.mjs",
+    "prepack": "npm run build",
+    "test:browser": "playwright test"
   },
   "license": "MIT",
   "engines": {
@@ -50,5 +57,15 @@
       "platform": "web"
     }
   },
-  "author": "沈宏宏"
+  "author": "沈宏宏",
+  "dependencies": {
+    "otpauth": "9.6.0",
+    "qrcode": "1.5.4"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "esbuild": "0.28.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
 }

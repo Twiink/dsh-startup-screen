@@ -19,6 +19,17 @@ import { fileURLToPath } from 'node:url'
 const BUNDLE = fileURLToPath(new URL('../lib/splash.js', import.meta.url))
 const CSS = fileURLToPath(new URL('../lib/splash.css', import.meta.url))
 
+// Execute the actual release bundle, but inspect authored modules for source invariants.
+// Bundlers normalize quotes, whitespace and local names without changing behavior.
+const sourceRoot = fileURLToPath(new URL('../src/', import.meta.url))
+function readTree(directory, extensions) {
+  return fs.readdirSync(directory, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name)).map((item) => {
+    const name = directory + '/' + item.name
+    return item.isDirectory() ? readTree(name, extensions) : extensions.some((ext) => name.endsWith(ext)) ? fs.readFileSync(name, 'utf8') : ''
+  }).join('\n')
+}
+const readRuntimeSource = () => readTree(sourceRoot + 'splash', ['.js', '.html']) + readTree(sourceRoot + 'shared', ['.js'])
+const readStyleSource = () => readTree(sourceRoot + 'styles', ['.css'])
 let pass = 0
 let fail = 0
 function check(label, ok, extra) {
@@ -219,10 +230,10 @@ function run(withSpeech, cfgOverride) {
   Object.assign(windowStub.__DSH_STARTUP__, cfgOverride || {})
 
   vm.createContext(sandbox)
-  const src = fs.readFileSync(BUNDLE, 'utf8')
+  const src = readRuntimeSource()
   let thrown = null
   try {
-    vm.runInContext(src, sandbox, { filename: 'splash.js' })
+    vm.runInContext(fs.readFileSync(BUNDLE, 'utf8'), sandbox, { filename: 'splash.js' })
   } catch (e) {
     thrown = e
   }
@@ -312,7 +323,7 @@ check('按跳过时才真的掐断（cancel 1 次）', speech.cancelCalls === 1,
 
 console.log('\n[8] 终幕用真声欢迎语（来自 Video Project 3 的 line-6）')
 {
-  const src = fs.readFileSync(BUNDLE, 'utf8')
+  const src = readRuntimeSource()
   check('全程没有 voice.tts( 调用（不再用 TTS 念白）', !/voice\.tts\(/.test(src))
   check('终幕挂了 line-6 素材', /voice\.line\(null, null, 'line-6'\)/.test(src))
   check('揭幕前会等欢迎语播完', /\.then\(function \(\) \{ return welcome \}\)/.test(src))
@@ -323,8 +334,8 @@ console.log('\n[8] 终幕用真声欢迎语（来自 Video Project 3 的 line-6�
 
 console.log('\n[9] 背景音乐轨（1.2.0 新增 / 1.2.1 改为一开场即播）')
 {
-  const src = fs.readFileSync(BUNDLE, 'utf8')
-  check('素材 URL 挂版本串（破 24h 强缓存）', /asset\/' \+ name \+ '\.mp3\?v=' \+ ASSET_V/.test(src))
+  const src = readRuntimeSource()
+  check('素材 URL 挂版本串（破 24h 强缓存）', /'\/asset'\) \+ '\/' \+ name \+ '\.mp3\?v=' \+ ASSET_V/.test(src))
   check('bgm 走 HTMLAudio 元素而不是 decodeAudioData', /document\.createElement\('audio'\)/.test(src))
   check('bgm 元素循环播放（用户磨蹭多久都不怕断）', /el\.loop = true/.test(src))
   check('bgm 素材名固定为 bgm', /assetUrl\('bgm'\)/.test(src))
@@ -337,14 +348,14 @@ console.log('\n[9] 背景音乐轨（1.2.0 新增 / 1.2.1 改为一开场即播�
   check('TTS 路径：settle 时收闪避', /bgm\.duck\(false\)\s*\n\s*setMeter\(false\)/.test(src))
   check('揭幕时淡出并停掉', /bgm\.stop\(900\)/.test(src))
   check('闪避退到 35%（约 −9 dB）', /base\(\) \* 0\.35/.test(src))
-  check('揭幕/跳过后 duck 不再改音量（finished + stopping 双守卫）', /if \(!started \|\| failed \|\| !el \|\| finished \|\| stopping\) return/.test(src))
+  check('揭幕/跳过后 duck 不再改音量（finished + stopping 双守卫）', /if \(!started \|\| failed \|\| !el \|\| isFinished\(\) \|\| stopping\) return/.test(src))
   check('起播失败静默降级（不抛给动画）', /typeof p\.catch === 'function'/.test(src))
 }
 
 console.log('\n[10] 1.2.2 版式与质感修正')
 {
-  const src = fs.readFileSync(BUNDLE, 'utf8')
-  const css = fs.readFileSync(CSS, 'utf8')
+  const src = readRuntimeSource()
+  const css = readStyleSource()
   /* 反向断言（"不再……"）必须先剥掉注释：注释里会引用旧写法，
      否则断言会被自己的说明文字绊倒 —— 这本身就是一次错误的失败。 */
   const cssCode = css.replace(/\/\*[\s\S]*?\*\//g, '')
@@ -354,7 +365,8 @@ console.log('\n[10] 1.2.2 版式与质感修正')
   check('ID 行归到左上信息栏', /\.dsu-idline \{[^}]*left: 46px/.test(cssCode))
   check('ID 编号用强调色点出', /\.dsu-idline b \{ color: var\(--dsu-accent\)/.test(cssCode))
   check('ID 行不再用 transform 做垂直居中', !/\.dsu-idline\.dsu-in \{ opacity: 1; transform: translateY\(-50%\)/.test(cssCode))
-  check('ID 行由 el() 建节点（不依赖 createTextNode）', /ui\.idline\.appendChild\(el\('span'/.test(src))
+  const configured = run(false, { identity: '林同学', identityId: '工号-0421', identityLine: '{name} / {id} / {level}' })
+  check('身份行展开自定义模板，并保留配置的编号', !configured.thrown && lookupCache.get('.dsu-idline').textContent === '林同学 / 工号-0421 / 3')
 
   /* ② 准星半径 = 150/400 × 盒宽；56vw 时刚好等于最长状态字的半宽，会切字 */
   check('准星放大到 66vw（给状态字留净空）', /\.dsu-reticle \{[^}]*min\(66vw, 94vh, 1180px\)/.test(cssCode))
@@ -378,13 +390,13 @@ console.log('\n[10] 1.2.2 版式与质感修正')
   check('拉丝不再用规则条纹（1.3.1 起改随机 turbulence）', !/repeating-linear-gradient\(90deg,\s*rgba\(0, 0, 0, 0\) 0px/.test(cssCode))
   check('中文字面优先 Noto Sans SC / 思源黑体系', /--dsu-zh: "Noto Sans SC", "Source Han Sans SC"/.test(cssCode))
   check('重播时先收掉旧实例的 BGM（否则两轨叠放）', /try \{ bgm\.stop\(0\) \}/.test(src))
-  check('重播时也掐掉旧实例的语音', /try \{ voice\.stop\(\) \}/.test(src))
+  check('重播时也掐掉旧实例的语音', /try \{ voice\.stop\(\)/.test(src))
 }
 
 console.log('\n[11] 1.3.0 批次 1：机械感动效')
 {
-  const src = fs.readFileSync(BUNDLE, 'utf8')
-  const css = fs.readFileSync(CSS, 'utf8')
+  const src = readRuntimeSource()
+  const css = readStyleSource()
   const cssCode = css.replace(/\/\*[\s\S]*?\*\//g, '')
 
   /* A1 文字解码 */
@@ -416,8 +428,8 @@ console.log('\n[11] 1.3.0 批次 1：机械感动效')
 
 console.log('\n[12] 1.3.1 批次 2：质感')
 {
-  const src = fs.readFileSync(BUNDLE, 'utf8')
-  const css = fs.readFileSync(CSS, 'utf8')
+  const src = readRuntimeSource()
+  const css = readStyleSource()
   const cssCode = css.replace(/\/\*[\s\S]*?\*\//g, '')
 
   /* B1 真实拉丝 —— 用随机 turbulence 取代规则条纹 */
@@ -455,8 +467,8 @@ console.log('\n[12] 1.3.1 批次 2：质感')
 
 console.log('\n[13] 1.4.0 批次 3：真实自检读数')
 {
-  const src = fs.readFileSync(BUNDLE, 'utf8')
-  const css = fs.readFileSync(CSS, 'utf8')
+  const src = readRuntimeSource()
+  const css = readStyleSource()
   const cssCode = css.replace(/\/\*[\s\S]*?\*\//g, '')
 
   check('取不到事实时显示 "—" 而不是假数据', /function factText[\s\S]{0,160}'—'/.test(src))
@@ -469,7 +481,7 @@ console.log('\n[13] 1.4.0 批次 3：真实自检读数')
   check('SANDBOX 读数来自 F.sandbox', /'· SANDBOX : '[\s\S]{0,90}factText\(F\.sandbox\)/.test(src))
   check('BUNDLES 读数来自 F.bundleCount（不是 plugin entry 数）', /' · BUNDLES : '[\s\S]{0,300}factText\(F\.bundleCount\)/.test(src))
   check('自检行用真实的 插件/活跃/会话 数', /'系统自检中… 插件 ' \+ factText\(F\.plugins\)[\s\S]{0,120}factText\(F\.activePlugins\)/.test(src))
-  check('终幕副标题带真实短指纹（首尾呼应）', /SESSION ' \+ factHash\(\)/.test(src))
+  check('终幕说明支持会话指纹模板', /SESSION \{session\}/.test(src) && /session: facts\.hash \|\| '--------'/.test(src))
   check('读数随 idline 一起显隐', /ui\.fact1\.classList\.add\('dsu-in'\)/.test(src) && /ui\.fact1\.classList\.remove\('dsu-in'\)/.test(src))
   check('CSS 有 .dsu-facts 定位与强调色', /\.dsu-facts \{/.test(cssCode) && /\.dsu-facts b \{ color: var\(--dsu-accent\)/.test(cssCode))
   check('两行读数不与 ID 行重叠（240 / 258）', /\.dsu-facts-1 \{ top: 240px; \}/.test(cssCode) && /\.dsu-facts-2 \{ top: 258px; \}/.test(cssCode))
@@ -477,8 +489,8 @@ console.log('\n[13] 1.4.0 批次 3：真实自检读数')
 
 console.log('\n[14] 1.5.0 候选：光学档案仪器层')
 {
-  const src = fs.readFileSync(BUNDLE, 'utf8')
-  const css = fs.readFileSync(CSS, 'utf8')
+  const src = readRuntimeSource()
+  const css = readStyleSource()
   const cssCode = css.replace(/\/\*[\s\S]*?\*\//g, '')
 
   /* ── A 空间：大气层 / 体积光 / 地面 / 镜头推进 ── */
@@ -529,11 +541,11 @@ console.log('\n[14] 1.5.0 候选：光学档案仪器层')
 
 console.log('\n[15] 1.6.0 活体光场与文字清晰度')
 {
-  const src = fs.readFileSync(BUNDLE, 'utf8')
-  const css = fs.readFileSync(CSS, 'utf8')
+  const src = readRuntimeSource()
+  const css = readStyleSource()
   const cssCode = css.replace(/\/\*[\s\S]*?\*\//g, '')
 
-  check('markup 挂载 Canvas 光场', /<canvas class="dsu-field" aria-hidden="true"><\/canvas>/.test(src))
+  check('markup 挂载 Canvas 光场', /<canvas class="dsu-field" aria-hidden="true">\s*<\/canvas>/.test(src))
   check('光场位于底板与档案面板之间', /\.dsu-field \{[\s\S]{0,220}z-index: 11/.test(cssCode) && /\.dsu-watermark \{ z-index: 12; \}/.test(cssCode))
   check('暗色 screen / 浅色 multiply 分开混合', /mix-blend-mode: screen/.test(cssCode) && /not\(\.dsu-dark\) \.dsu-field \{ mix-blend-mode: multiply/.test(cssCode))
   check('Canvas 渲染设备像素比上限 1.75', /Math\.min\(1\.75, Math\.max\(1, Number\(window\.devicePixelRatio\)/.test(src))

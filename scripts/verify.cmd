@@ -1,11 +1,11 @@
 @echo off
-rem Run the four smoke suites in ..\package\test. All must pass.
+rem Build and run smoke and TOTP checks in ..\package\test. All must pass.
 rem Usage: scripts\verify.cmd
 setlocal
 set "PKG=%~dp0..\package"
-where node >nul 2>nul
+where npm >nul 2>nul
 if errorlevel 1 (
-  echo [X] node not found in PATH. Install Node.js 20+ first.
+  echo [X] npm not found in PATH. Install Node.js 20+ first.
   pause
   exit /b 1
 )
@@ -17,20 +17,15 @@ if not exist "%PKG%\test" (
 )
 
 pushd "%PKG%"
-set "FAILED=0"
-for %%t in (smoke-host.mjs smoke-splash.mjs smoke-client.mjs smoke-desktop-boot.mjs) do (
-  echo.
-  echo ================ test\%%t ================
-  call node "test\%%t"
-  if errorlevel 1 set "FAILED=1"
-)
+call npm test
+set "FAILED=%errorlevel%"
 popd
 
 echo.
-if "%FAILED%"=="1" (
+if not "%FAILED%"=="0" (
   echo [X] SOME SUITES FAILED - do not ship
   pause
   exit /b 1
 )
-echo [OK] all four suites passed
+echo [OK] all checks passed
 pause

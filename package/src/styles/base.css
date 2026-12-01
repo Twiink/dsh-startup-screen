@@ -1,0 +1,136 @@
+/* ============================================================================
+ * dsh-startup-screen — 启动界面 / 启动动画样式
+ * ----------------------------------------------------------------------------
+ * 风格取自参考片（Hypergryph 式开机序列）：黑色序幕 → 灰白过曝洗白 → 暖白
+ * "技术档案" 底板 → 等宽字距状态行 → 环形准星扫描 → WELCOME 版式 → 色散故障。
+ *
+ * 全部字体都取系统自带字体，零网络依赖：
+ *   --dsu-din   Bahnschrift（Windows 10+ 自带 DIN 1451 风格，对应参考片里
+ *               "RHINE LAB / SYNTHESIZE INFORMATION" 那种窄体技术字）
+ *   --dsu-mono  Cascadia Mono / Consolas（对应参考片里的等宽字距小字）
+ *   --dsu-zh    微软雅黑（对应参考片底部中文小字幕）
+ * ========================================================================== */
+
+#dsh-startup-root,
+#dsh-startup-root *,
+#dsh-startup-root *::before,
+#dsh-startup-root *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+#dsh-startup-root {
+  /* —— 配色（浅色 / 参考片色板）—— */
+  --dsu-bg: #e5e3df;
+  --dsu-bg-2: #eceae6;
+  --dsu-ink: #0a0a0a;
+  --dsu-ink-soft: #3a3936;
+  --dsu-muted: #7a7873;
+  --dsu-hair: rgba(10, 10, 10, 0.16);
+  --dsu-hair-soft: rgba(10, 10, 10, 0.07);
+  --dsu-accent: #ff7500;
+  --dsu-glitch-a: #ff3b30;
+  --dsu-glitch-b: #2971b8;
+  --dsu-box-bg: #0a0a0a;
+  --dsu-box-ink: #ffffff;
+  --dsu-sub-glow: 0 0 6px rgba(255, 255, 255, 0.9);
+
+  /* 字体全部取系统自带，不下发 webfont（启动零抖动）。
+     三档回退链覆盖 Win / macOS / Linux：
+       DIN 风格窄体重黑：Bahnschrift(Win) → DIN Alternate(macOS) → Ubuntu/Roboto Condensed(Linux)
+       等宽：Cascadia Mono(Win) → SFMono/Consolas → DejaVu Sans Mono(Linux)
+       中文：微软雅黑(Win) → 苹方(macOS) → 思源/Noto/WQY(Linux)
+     完全没有时退到通用 sans-serif —— 版式不变，只是字面观感略有差异。 */
+  --dsu-din: "Bahnschrift", "DIN Alternate", "DIN Condensed", "Archivo", "Oswald",
+    "Arial Narrow", "Liberation Sans Narrow", "Ubuntu Condensed", "Roboto Condensed",
+    "Noto Sans Display", "HarmonyOS Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif;
+  --dsu-mono: "Cascadia Mono", "SFMono-Regular", "Consolas", "Menlo", "DejaVu Sans Mono",
+    "Liberation Mono", "Noto Sans Mono", ui-monospace, monospace;
+  /* 中文：优先 Noto Sans SC / 思源黑体系 —— 笔画更几何、更"技术"，
+     暗底上的发虚也比雅黑轻；没装才退微软雅黑，版式不变。
+     注意别给中文排 500/600 这类中间字重：雅黑只有 400/700，
+     中间值会被合成伪粗体，反而更糊。 */
+  --dsu-zh: "Noto Sans SC", "Source Han Sans SC", "Noto Sans CJK SC", "HarmonyOS Sans SC",
+    "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB",
+    "WenQuanYi Micro Hei", sans-serif;
+
+  --dsu-speed: 1;
+
+  /* 金属拉丝纹理：feTurbulence 生成**随机**竖向纹理。
+     横向 baseFrequency 高（细密）、纵向低（顺滑）= 竖向拉丝方向。
+     feComponentTransfer 做两件事：
+       ① RGB 压到 0.45–0.55（斜率 0.10、截距 0.45），均值仍是 0.5。
+          振幅一共调了三档：全幅 ±0.5 是满屏刮痕，±0.08 在近黑底板上仍读成条状，
+          最终 ±0.05 —— 近黑底板对纹理极其敏感，"感觉得到、看不出来"才是对的；
+       ② alpha 钉成 1，让它是不透明灰噪而不是随机透明斑点。
+     feColorMatrix saturate 0 去掉彩色分量。
+     配合 .dsu-plate 的 background-blend-mode: overlay 使用 —— 见那边的注释。 */
+  --dsu-brush: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='420' height='420'><filter id='b'><feTurbulence type='fractalNoise' baseFrequency='0.82 0.014' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/><feComponentTransfer><feFuncR type='linear' slope='0.10' intercept='0.45'/><feFuncG type='linear' slope='0.10' intercept='0.45'/><feFuncB type='linear' slope='0.10' intercept='0.45'/><feFuncA type='linear' slope='0' intercept='1'/></feComponentTransfer></filter><rect width='420' height='420' filter='url(%23b)'/></svg>");
+
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  overflow: hidden;
+  background: #000;
+  color: var(--dsu-ink);
+  font-family: var(--dsu-din);
+  -webkit-font-smoothing: auto;
+  text-rendering: auto;
+  cursor: default;
+  -webkit-user-select: none;
+  user-select: none;
+  contain: layout paint style;
+}
+
+/* 逐字渐显（typeIn）：只动不透明度和极小的垂直位移。
+   1.6.0 去掉了逐字 blur 滤镜 —— Chromium 会为带 filter 的文字建立独立合成层，
+   动画结束后即使 blur(0px) 仍在，子像素抗锯齿也会退回灰度抗锯齿，大字号中文
+   在暗底上会显脏、发虚。清晰度优先，对焦感改由整行字距和亮度收束完成。 */
+.dsu-status .dsu-ch,
+.dsu-sub-en .dsu-ch {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(0.12em);
+  transition: opacity 380ms ease, transform 440ms cubic-bezier(0.16, 0.84, 0.24, 1);
+}
+.dsu-sub-en .dsu-ch {
+  transform: translateY(0.08em);
+  transition: opacity 360ms ease, transform 400ms cubic-bezier(0.16, 0.84, 0.24, 1);
+}
+.dsu-status.dsu-in .dsu-ch,
+.dsu-sub-en.dsu-in .dsu-ch { opacity: 1; transform: none; }
+
+/* 中央标识与终幕标识统一取当前文字色 */
+.dsu-logo svg,
+.dsu-w3 svg { fill: currentColor; }
+
+/* 深色主题：同一套版式，换成暗底板 */
+#dsh-startup-root.dsu-dark {
+  --dsu-bg: #0b0b0c;
+  --dsu-bg-2: #131315;
+  --dsu-ink: #f2f1ee;
+  --dsu-ink-soft: #cfcecb;
+  --dsu-muted: #85847f;
+  --dsu-hair: rgba(255, 255, 255, 0.18);
+  --dsu-hair-soft: rgba(255, 255, 255, 0.07);
+  --dsu-box-bg: #f2f1ee;
+  --dsu-box-ink: #0b0b0c;
+  --dsu-sub-glow: 0 0 6px rgba(0, 0, 0, 0.9);
+  background: #000;
+}
+
+/* 首屏兜底：脚本还没跑起来时也要先糊住整个窗口，避免闪出应用本体 */
+#dsh-startup-root.dsu-boot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #000;
+  z-index: 90;
+}
+
+#dsh-startup-root.dsu-gone {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 620ms cubic-bezier(0.4, 0, 0.2, 1);
+}

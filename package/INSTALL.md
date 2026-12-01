@@ -3,7 +3,7 @@
 ## 一、直接安装（推荐）
 
 ```bash
-dsh plugin --profile web add ./dsh-startup-screen-1.6.1.tgz
+dsh plugin --profile web add ./dsh-startup-screen-1.7.0.tgz
 ```
 
 Windows 上双击 `安装.cmd` 也一样。
@@ -36,24 +36,18 @@ DSH 靠 **`dsh.profile.bundles`** 这个层堆栈决定加载哪些插件，而
 
 ---
 
-## 二、手工安装（不用 pnpm）
+## 二、从源码构建
 
-1. 把 `plugin/` 目录解压到任意位置
-2. 让 profile 能解析到它 —— 在 `~/.dsh/profiles/web/node_modules/` 下建目录联接：
+在仓库根目录执行：
 
-   ```cmd
-   mklink /J "%USERPROFILE%\.dsh\profiles\web\node_modules\dsh-startup-screen" "解压路径\plugin"
-   ```
+```bash
+npm --prefix package ci
+npm --prefix package test
+npm --prefix package pack --pack-destination ../releases
+```
 
-3. 在 `~/.dsh/profiles/web/cordis.patch.yml` 末尾追加：
-
-   ```yaml
-   - insert:
-       - id: dsh-startup-screen
-         name: dsh-startup-screen
-   ```
-
-4. 重启 dsh web
+构建会生成正式 JS/CSS 和离线预览资源；打包包含运行时依赖声明，安装时由插件包管理器
+解析 OTPAuth 和 QRCode。请使用 `dsh plugin add` 安装，不直接复制目录或手改 profile 注册。
 
 ---
 

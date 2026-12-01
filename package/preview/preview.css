@@ -1,0 +1,95 @@
+/* src/preview/preview.css */
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  font: 15px/1.6 system-ui, sans-serif;
+  color: #23242a;
+  background: #f6f6f7;
+}
+#mockApp {
+  padding: 32px;
+}
+#mockApp h1 {
+  font-size: 24px;
+  font-weight: 500;
+}
+#preview-console {
+  position: fixed;
+  z-index: 2147483600;
+  top: 16px;
+  right: 16px;
+  width: min(310px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  background: #171a20f2;
+  color: #eee;
+  border: 1px solid #666;
+  border-radius: 10px;
+  font-size: 13px;
+}
+#preview-console header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+}
+#preview-fields {
+  padding: 0 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+#preview-fields[hidden] {
+  display: none;
+}
+#preview-console input,
+#preview-console select,
+#preview-console button {
+  color: inherit;
+  font: inherit;
+  border: 1px solid #7a8290;
+  background: #222731;
+  border-radius: 5px;
+  padding: 7px;
+}
+#preview-console input:not([type=checkbox]),
+#preview-console select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 36px;
+}
+#preview-console button {
+  cursor: pointer;
+  min-height: 36px;
+}
+#preview-console label {
+  display: block;
+}
+#preview-console .preview-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+#preview-console .preview-actions {
+  display: flex;
+  gap: 8px;
+}
+#preview-console :focus-visible {
+  outline: 2px solid #ffab60;
+  outline-offset: 3px;
+}
+#preview-status {
+  margin: 0;
+  color: #bdc5d4;
+  font-size: 12px;
+}
+#preview-console {
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+}
+.preview-template-hint {
+  color: #a3b6d5;
+  font-size: 11px;
+  margin: 0;
+}

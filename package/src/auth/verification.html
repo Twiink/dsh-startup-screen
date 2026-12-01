@@ -1,0 +1,13 @@
+<dialog id="dsh-startup-auth" aria-labelledby="dsu-auth-title" aria-describedby="dsu-auth-description">
+  <form method="post" action="/dsh-startup/auth/verify" class="dsu-auth-form">
+    <h2 id="dsu-auth-title">验证身份</h2>
+    <p id="dsu-auth-description">输入手机验证器中的六位动态验证码。</p>
+    <div class="dsu-auth-identity" hidden></div>
+    <label for="dsu-auth-code">动态验证码</label>
+    <input id="dsu-auth-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required spellcheck="false" autocapitalize="none" aria-describedby="dsu-auth-message" enterkeyhint="done">
+    <p id="dsu-auth-message" role="status" aria-live="polite"></p>
+    <button type="submit">验证并继续</button>
+    <button type="button" class="dsu-auth-recovery">使用恢复码</button>
+    <button type="button" class="dsu-auth-retry" hidden>重新连接</button>
+  </form>
+</dialog>

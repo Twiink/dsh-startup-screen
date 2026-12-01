@@ -1,0 +1,133 @@
+/* ── 终幕：WELCOME ─────────────────────────────────────────────────────── */
+.dsu-welcome {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 45%;
+  transform: translateY(-50%);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 420ms ease;
+}
+.dsu-welcome.dsu-in { opacity: 1; }
+.dsu-w1 {
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-indent: 0.2em;
+  color: var(--dsu-ink);
+}
+.dsu-w2 {
+  margin-top: 12px;
+  background: var(--dsu-box-bg);
+  color: var(--dsu-box-ink);
+  padding: 7px 16px 8px;
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-indent: 0.12em;
+}
+.dsu-w3 {
+  margin-top: 30px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.dsu-w3 svg { width: 76px; height: 76px; color: var(--dsu-ink); }
+.dsu-w3 span {
+  font-family: var(--dsu-mono);
+  font-size: 10px;
+  letter-spacing: 0.5em;
+  text-indent: 0.5em;
+  color: var(--dsu-ink-soft);
+}
+.dsu-w4 {
+  margin-top: 20px;
+  font-family: var(--dsu-zh);
+  font-size: 15px;
+  letter-spacing: 0.28em;
+  text-indent: 0.28em;
+  color: var(--dsu-ink);
+}
+
+/* 色散故障（参考片结尾的青蓝色偏）
+   做法：复制层带 0.5px 模糊 + 分片 clip-path 位移 + 混合模式，
+   读起来像镜头色散而不是"三个字叠一起"。常态必须 opacity:0，
+   否则动画跑完红蓝副本会一直压在文字上。 */
+.dsu-glitch { position: relative; }
+.dsu-glitch[data-text]::before,
+.dsu-glitch[data-text]::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  opacity: 0;
+  pointer-events: none;
+  filter: blur(0.5px);
+  mix-blend-mode: multiply;      /* 浅底深字：做减色边缘 */
+  clip-path: inset(0 0 100% 0);
+}
+.dsu-glitch[data-text]::before { color: var(--dsu-glitch-a); }
+.dsu-glitch[data-text]::after { color: var(--dsu-glitch-b); }
+/* 黑底白字那块要换成加色，否则乘完是黑 */
+.dsu-glitch.dsu-glitch-box::before,
+.dsu-glitch.dsu-glitch-box::after { mix-blend-mode: screen; }
+
+/* 位移**从大到小收敛**再归零。原版是等幅抖两下（430ms×2），
+   读起来是"画面坏了"而不是"镜头色散"；收敛版才像一次摄影机色散。
+   全程 1100ms，steps(5) 保留数字式的顿挫，不用平滑插值。 */
+.dsu-glitch.dsu-on::before { animation: dsu-gx 1100ms steps(5, end) 1 both; }
+.dsu-glitch.dsu-on::after { animation: dsu-gy 1100ms steps(5, end) 1 both; }
+@keyframes dsu-gx {
+  0% { transform: translate(0, 0); opacity: 0; clip-path: inset(0 0 100% 0); }
+  8% { transform: translate(-6px, 0); opacity: 0.82; clip-path: inset(4% 0 72% 0); }
+  26% { transform: translate(5px, -1px); opacity: 0.68; clip-path: inset(48% 0 30% 0); }
+  44% { transform: translate(-3px, 1px); opacity: 0.58; clip-path: inset(18% 0 58% 0); }
+  62% { transform: translate(2px, 0); opacity: 0.46; clip-path: inset(66% 0 14% 0); }
+  80% { transform: translate(-1px, 0); opacity: 0.3; clip-path: inset(30% 0 52% 0); }
+  100% { transform: none; opacity: 0; clip-path: inset(0 0 100% 0); }
+}
+@keyframes dsu-gy {
+  0% { transform: translate(0, 0); opacity: 0; clip-path: inset(0 0 100% 0); }
+  8% { transform: translate(6px, 0); opacity: 0.82; clip-path: inset(58% 0 18% 0); }
+  26% { transform: translate(-5px, 1px); opacity: 0.68; clip-path: inset(12% 0 68% 0); }
+  44% { transform: translate(3px, -1px); opacity: 0.58; clip-path: inset(52% 0 30% 0); }
+  62% { transform: translate(-2px, 0); opacity: 0.46; clip-path: inset(24% 0 62% 0); }
+  80% { transform: translate(1px, 0); opacity: 0.3; clip-path: inset(70% 0 12% 0); }
+  100% { transform: none; opacity: 0; clip-path: inset(0 0 100% 0); }
+}
+
+/* 屏幕撕裂：一条 3px 带子自上而下扫过全屏，扫过时整条横向错位。
+   色散层做的是"字在抖"，这一层做"画面在撕" —— 两者叠起来才有 CRT 味。
+   用 transform 位移（合成层）而不是动 top，避免逐帧重排版。 */
+.dsu-tear {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  z-index: 62;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  background: linear-gradient(90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.5) 16%,
+    var(--dsu-glitch-a) 46%,
+    var(--dsu-glitch-b) 58%,
+    rgba(255, 255, 255, 0) 100%);
+}
+.dsu-tear.dsu-go { animation: dsu-tear 880ms cubic-bezier(0.45, 0, 0.6, 1) 1 forwards; }
+@keyframes dsu-tear {
+  0% { opacity: 0; transform: translate(0, 6vh); }
+  10% { opacity: 0.95; }
+  40% { transform: translate(2.2vw, 42vh); }
+  68% { transform: translate(-1.6vw, 70vh); }
+  100% { opacity: 0; transform: translate(0, 98vh); }
+}

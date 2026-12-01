@@ -21,6 +21,7 @@ const hooks = []
 let hookIndex = 0
 const ranEffects = new Set()
 const React = {
+  Fragment: 'fragment',
   createElement(type, props, ...children) {
     const kids = children.length === 0 ? undefined : children.length === 1 ? children[0] : children
     return { type, props: Object.assign({}, props || {}, { children: kids }) }
@@ -35,6 +36,7 @@ const React = {
     if (!ranEffects.has(i)) { ranEffects.add(i); fn() }
   },
   useStateReset() {},
+  useId() { return 'startup-field-' + hookIndex++ },
 }
 function resetHooks() { hookIndex = 0 }
 
@@ -104,7 +106,7 @@ const requireStub = (name) => {
 const mod = loaded.factory(requireStub)
 check('exports.inject = ["slots"]', Array.isArray(mod.inject) && mod.inject.length === 1 && mod.inject[0] === 'slots', JSON.stringify(mod.inject))
 check('exports.apply 是函数', typeof mod.apply === 'function')
-check('注入了插件样式 <style data-plugin-css>', styleTags.length === 1 && styleTags[0].dataset.pluginCss === 'dsh-startup-screen/main.css', styleTags.length + ' 个')
+check('加载独立设置样式 <link data-plugin-css>', styleTags.length === 1 && styleTags[0].dataset.pluginCss === 'dsh-startup-screen', styleTags.length + ' 个')
 
 console.log('\n[3] ctx.slots 注册 settings.section')
 let registration = null

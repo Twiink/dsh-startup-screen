@@ -7,17 +7,27 @@ on:
 
 jobs:
   test:
-    runs-on: windows-latest
+    strategy:
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: host
-        run: node package/test/smoke-host.mjs
-      - name: splash
-        run: node package/test/smoke-splash.mjs
-      - name: client
-        run: node package/test/smoke-client.mjs
-      - name: desktop-boot
-        run: node package/test/smoke-desktop-boot.mjs
+      - name: dependencies
+        run: npm --prefix package ci
+      - name: build and test
+        run: npm --prefix package test
+      - name: verify generated files
+        run: git diff --exit-code -- package/lib package/preview
+      - name: install browser
+        if: runner.os == 'Linux'
+        working-directory: package
+        run: npx playwright install --with-deps chromium
+      - name: browser interaction
+        if: runner.os == 'Linux'
+        run: npm --prefix package run test:browser
+      - name: package contents
+        run: npm --prefix package pack --dry-run

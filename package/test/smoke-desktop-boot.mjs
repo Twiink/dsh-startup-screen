@@ -224,7 +224,7 @@ console.log('\n[1] Host 没注入（桌面端 file:// + IPC 形态）→ 自举'
   check('挂了 splash.js 运行时', !!script, script && script.src)
   check('splash.js 带时间戳绕缓存', script && /splash\.js\?t=\d+$/.test(String(script.src)), script && script.src)
   check('配置先落 window（splash.js 直接读它）', s.win.__DSH_STARTUP__ && s.win.__DSH_STARTUP__.identity === undefined && s.win.__DSH_STARTUP__.enabled === true, JSON.stringify(s.win.__DSH_STARTUP__))
-  check('session 模式回填了同款已播标记', s.win.sessionStorage.getItem('dsh-startup-screen:shown') === '1')
+  check('完成前不写 session 已播标记', s.win.sessionStorage.getItem('dsh-startup-screen:shown') === null)
   check('挂了 9 秒自愈定时器', s.timers.some((t) => t.ms === 9000), s.timers.map((t) => t.ms).join(','))
 }
 
@@ -283,7 +283,7 @@ console.log('\n[3] 不播的几种情况')
   const s = boot({ config: { enabled: true, mode: 'daily' } }); s.apply()
   await settle()
   const today = new Date().toISOString().slice(0, 10)
-  check('daily 模式首次播放 → 记下今天的日期', s.win.localStorage.getItem('dsh-startup-screen:day') === today, s.win.localStorage.getItem('dsh-startup-screen:day'))
+  check('完成前不写 daily 已播标记', s.win.localStorage.getItem('dsh-startup-screen:day') === null, s.win.localStorage.getItem('dsh-startup-screen:day'))
   check('daily 模式不写 session 标记', s.win.sessionStorage.getItem('dsh-startup-screen:shown') === null)
 }
 
@@ -315,19 +315,19 @@ console.log('\n[4] 自举失败 → 把页面还回去')
 {
   const s = boot({ fetchFails: true }); s.apply()
   await settle()
-  check('配置接口不可达 → 按默认（启用/session）照播，不留白', !!rootOf(s))
+  check('配置接口不可达 → 保留遮罩，不默认为未启用验证', !!rootOf(s))
   check('配置接口不可达 → 不抛异常（apply 已跑完）', s.registrations.length === 1)
 }
 {
   const s = boot({ apiResponse: { ok: false, error: 'nope' } }); s.apply()
   await settle()
-  check('配置接口返回 ok:false → 走默认配置照播', !!rootOf(s))
+  check('配置接口返回 ok:false → 保留遮罩', !!rootOf(s))
 }
 {
   /* 唯一明确"不播"的信号是配置里 enabled=false，见 [3] */
   const s = boot({ fetchFails: true, session: { 'dsh-startup-screen:shown': '1' } }); s.apply()
   await settle()
-  check('session 已播 + 配置接口不可达 → 宁可不播（不重复打扰）', rootOf(s) === null)
+  check('session 已播 + 配置接口不可达 → 保留遮罩等待确认验证状态', rootOf(s) !== null)
 }
 
 console.log('\n[5] 自举与设置面板互不干扰')

@@ -1,0 +1,122 @@
+/* ── 环形准星（验证通过）───────────────────────────────────────────────── */
+/* 照原片：环居中，状态字落在环心里，两者是一个整体。
+   两段弧的缺口都留在正下方 6 点钟方向，底部字幕永远不会被压到。
+   尺寸从 56vw 提到 66vw（1.2.2）：外环实际半径 = 150/400 × 盒宽，而最长的一句
+   「读取完毕 · 核验通过」横向半宽刚好和它相等 —— 环就从字形边缘切过去了。
+   半径放大 18% 后留出约 35px 净空，字不再被压。 */
+.dsu-reticle {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  width: min(66vw, 94vh, 1180px);
+  height: min(66vw, 94vh, 1180px);
+  transform: translate(-50%, -50%);
+  z-index: 16;
+  opacity: 0;
+  transition: opacity 500ms ease;
+  pointer-events: none;
+}
+.dsu-reticle.dsu-in { opacity: 1; }
+.dsu-reticle svg { width: 100%; height: 100%; overflow: visible; }
+.dsu-ret-rot-a { transform-origin: 50% 50%; animation: dsu-spin 9s linear infinite; }
+.dsu-ret-rot-b { transform-origin: 50% 50%; animation: dsu-spin 5.4s linear infinite reverse; }
+@keyframes dsu-spin { to { transform: rotate(360deg); } }
+.dsu-reticle .dsu-ring-a { fill: none; stroke: var(--dsu-ink); stroke-width: 6; }
+.dsu-reticle .dsu-ring-b { fill: none; stroke: var(--dsu-box-ink); stroke-width: 2.2; opacity: 0.95; }
+.dsu-reticle .dsu-dot-a { fill: var(--dsu-ink); }
+.dsu-reticle .dsu-dot-b { fill: var(--dsu-box-ink); }
+.dsu-reticle .dsu-dot-o { fill: var(--dsu-accent); }
+.dsu-reticle .dsu-bracket {
+  fill: none;
+  stroke: var(--dsu-ink);
+  stroke-width: 1.6;
+  opacity: 0.85;
+}
+
+/* ── 准星的三层附加运动（1.3.0）─────────────────────────────────────────
+   原来只有一个匀速自转，看着是"在转"，不是"在扫描"。 */
+
+/* 刻度环：48 格沿环逐格点亮一圈（仪表自检），读完停在暗态。
+   每格动画 520ms、间隔 32ms —— 和 3.2s 的扫描扇区错开，不会看成一条线。 */
+.dsu-reticle .dsu-tick {
+  stroke: var(--dsu-ink);
+  stroke-width: 1;
+  opacity: 0.16;
+  animation: dsu-tick-on 520ms ease-out both;
+}
+.dsu-reticle .dsu-tick-major { stroke-width: 1.7; opacity: 0.24; }
+@keyframes dsu-tick-on {
+  0% { stroke: var(--dsu-accent); opacity: 1; }
+  55% { stroke: var(--dsu-accent); opacity: 0.8; }
+  100% { stroke: var(--dsu-ink); opacity: 0.16; }
+}
+
+/* 雷达扫描扇区：conic 渐变 + 环形遮罩。
+   第一版把楔形做到 66°、不透明度 0.26，实机截出来是一大片橙色柔光，
+   读起来像污渍不像雷达 —— 收成 22° 的窄针，尾巴淡、头部利落，
+   遮罩也收紧到内外环之间（55%–74%），避免扫到中央文字。
+   第一行是硬编码橙兜底，第二行 color-mix 跟随自定义强调色。 */
+.dsu-ret-scan {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  background: conic-gradient(from 0deg,
+    rgba(255, 117, 0, 0) 0deg,
+    rgba(255, 117, 0, 0.10) 15deg,
+    rgba(255, 117, 0, 0.72) 19deg,
+    rgba(255, 117, 0, 0) 20.5deg);
+  background: conic-gradient(from 0deg,
+    transparent 0deg,
+    color-mix(in srgb, var(--dsu-accent) 10%, transparent) 15deg,
+    color-mix(in srgb, var(--dsu-accent) 72%, transparent) 19deg,
+    transparent 20.5deg);
+  /* 用 mask-* 长写法：`mask` 简写在这个 Chromium 上没有把环形遮罩吃进去。
+     而且必须显式写 closest-side —— radial-gradient(circle) 默认按 farthest-corner
+     取尺寸（正方形元素是 0.707×边长），按 55%–78% 算出来的环带会整个落到外环外面，
+     实机上就是画面右上角一块橙色。锚到 closest-side 才是"以半径为单位"。
+     外环在 150/200 = 75%，内环在 104/200 = 52%，所以环带取 55%–72%。 */
+  -webkit-mask-image: radial-gradient(circle closest-side at 50% 50%,
+    transparent 0 56%, #000 57% 73%, transparent 74.5%);
+  mask-image: radial-gradient(circle closest-side at 50% 50%,
+    transparent 0 56%, #000 57% 73%, transparent 74.5%);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  animation: dsu-ret-sweep 3.2s linear infinite;
+}
+@keyframes dsu-ret-sweep { to { transform: rotate(360deg); } }
+
+/* 咬合：环出现那一下先收 3.5% 再弹回，像机械环锁到位。
+   每一帧都带上 translate(-50%,-50%)，否则会顶掉居中定位。 */
+.dsu-reticle.dsu-lock { animation: dsu-ret-lock 860ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes dsu-ret-lock {
+  0% { transform: translate(-50%, -50%) scale(1.03); }
+  16% { transform: translate(-50%, -50%) scale(0.965); }
+  34% { transform: translate(-50%, -50%) scale(1.012); }
+  60% { transform: translate(-50%, -50%) scale(1); }
+  100% { transform: translate(-50%, -50%) scale(1); }
+}
+
+/* 读取阶段的十六进制瀑布：放到原片里最空的上右区，不去和主体挤中间 */
+.dsu-hex {
+  position: absolute;
+  right: 46px;
+  top: 22%;
+  width: 236px;
+  height: 148px;
+  overflow: hidden;
+  z-index: 19;
+  font-family: var(--dsu-mono);
+  font-size: 10px;
+  line-height: 1.55;
+  letter-spacing: 0.06em;
+  color: var(--dsu-ink-soft);
+  opacity: 0;
+  transition: opacity 320ms ease;
+  text-align: right;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 22%, #000 74%, transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 22%, #000 74%, transparent);
+}
+.dsu-hex.dsu-in { opacity: 0.6; }
