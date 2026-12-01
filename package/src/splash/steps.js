@@ -28,12 +28,12 @@ export const STEPS = [
     progress: 0.5
   },
   {
-    zh: '接收访问需求',
-    en: 'ACCESS REQUEST RECEIVED',
+    zh: '接入序列启动',
+    en: 'ACCESS SEQUENCE INITIATED',
     say: 'Access request received.',
     audio: 'line-3',
-    log: '接收访问需求，建立会话通道…',
-    logEn: 'HANDSHAKE ESTABLISHED',
+    log: '粒子阵列就绪，正在建立会话通道…',
+    logEn: 'PARTICLE ARRAY READY',
     badge: 'REQUEST',
     action: 'auto',
     hold: 1200,

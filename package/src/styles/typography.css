@@ -1,0 +1,146 @@
+/* Approved A: modular Chinese display type with geometric English.
+   Full font coverage is bundled, so configurable copy is not limited to the demo.
+   esbuild embeds WOFF2 in the CSS for host, desktop and file:// preview alike. */
+@font-face {
+  font-family: "DSH QingKe HuangYou";
+  src: url("../assets/fonts/zcool-qingke-huangyou.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "DSH Orbitron";
+  src: url("../assets/fonts/orbitron.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+}
+
+#dsh-startup-root.dsu-root {
+  --dsu-display-zh: "DSH QingKe HuangYou", "DSH Orbitron", var(--dsu-zh);
+  --dsu-display-en: "DSH Orbitron", "DSH QingKe HuangYou", var(--dsu-din);
+}
+
+#dsh-startup-root.dsu-root .dsu-status,
+#dsh-startup-root.dsu-root .dsu-status.dsu-zhline,
+#dsh-startup-root.dsu-root .dsu-black-zh,
+#dsh-startup-root.dsu-root .dsu-w4 {
+  font-family: var(--dsu-display-zh);
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: .08em;
+  text-indent: .08em;
+  line-height: 1.3;
+}
+
+#dsh-startup-root.dsu-root .dsu-status,
+#dsh-startup-root.dsu-root .dsu-status.dsu-zhline {
+  font-size: clamp(1.625rem, 4vw, 4rem);
+}
+
+#dsh-startup-root.dsu-root .dsu-status-zh {
+  text-wrap: balance;
+}
+
+#dsh-startup-root.dsu-root .dsu-sub-en,
+#dsh-startup-root.dsu-root .dsu-brand-1,
+#dsh-startup-root.dsu-root .dsu-brand-3,
+#dsh-startup-root.dsu-root .dsu-black-en,
+#dsh-startup-root.dsu-root .dsu-w1,
+#dsh-startup-root.dsu-root .dsu-w2 {
+  font-family: var(--dsu-display-en);
+  font-weight: 600;
+  font-synthesis: none;
+  letter-spacing: .08em;
+  text-indent: .08em;
+  line-height: 1.5;
+}
+
+#dsh-startup-root.dsu-root .dsu-sub-en {
+  font-size: clamp(.6875rem, 1.0625vw, 1.0625rem);
+  margin-top: .9375rem;
+}
+
+#dsh-startup-root.dsu-root .dsu-brand-1 {
+  font-size: 1.875rem;
+  line-height: 1.1;
+  text-indent: 0;
+}
+
+#dsh-startup-root.dsu-root .dsu-brand-2 {
+  font-size: .625rem;
+  letter-spacing: .08em;
+}
+
+#dsh-startup-root.dsu-root .dsu-brand-3 {
+  font-size: 1.375rem;
+  margin-top: .4375rem;
+  line-height: 1.2;
+  text-indent: 0;
+}
+
+#dsh-startup-root.dsu-root .dsu-brand-3 b {
+  font-weight: 600;
+}
+
+#dsh-startup-root.dsu-root .dsu-w1 {
+  font-size: clamp(2rem, 5.25vw, 5.25rem);
+  line-height: 1.2;
+  letter-spacing: .03em;
+  text-indent: .03em;
+  text-wrap: balance;
+}
+
+#dsh-startup-root.dsu-root .dsu-w2 {
+  font-size: clamp(1.125rem, 2.5vw, 2.5rem);
+  letter-spacing: .04em;
+  text-indent: .04em;
+  line-height: 1.3;
+}
+
+#dsh-startup-root.dsu-root .dsu-w4 {
+  font-size: clamp(1.375rem, 2.625vw, 2.625rem);
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+/* Only display text uses these faces. Identity fields, OTP, logs and data keep
+   their existing readable fonts and do not inherit the display treatment. */
+@media (max-width: 1000px) {
+  #dsh-startup-root.dsu-root .dsu-brand-1 { font-size: 1.625rem; }
+  #dsh-startup-root.dsu-root .dsu-brand-3 { font-size: 1.25rem; }
+}
+
+@media (max-width: 600px) {
+  #dsh-startup-root.dsu-root .dsu-brand-1 { font-size: clamp(1.125rem, 5.5vw, 1.625rem); }
+  #dsh-startup-root.dsu-root .dsu-brand-3 { font-size: clamp(1rem, 4.8vw, 1.25rem); }
+  #dsh-startup-root.dsu-root .dsu-status.dsu-zhline {
+    font-size: clamp(1.5625rem, 6vw, 2.25rem);
+  }
+  #dsh-startup-root.dsu-root .dsu-sub-en { font-size: .625rem; }
+  #dsh-startup-root.dsu-root .dsu-w1 { font-size: clamp(1.75rem, 7vw, 2.125rem); }
+  #dsh-startup-root.dsu-root .dsu-w2 { font-size: clamp(1rem, 4vw, 1.25rem); }
+  #dsh-startup-root.dsu-root .dsu-w4 { font-size: clamp(1.25rem, 5vw, 1.625rem); }
+  #dsh-startup-root.dsu-root .dsu-card { min-width: min(300px, calc(100vw - 56px)); }
+}
+
+@media (max-width: 400px) {
+  #dsh-startup-root.dsu-root .dsu-foot,
+  #dsh-startup-root.dsu-root .dsu-stepcount { letter-spacing: .1em; }
+  #dsh-startup-root.dsu-root .dsu-foot { bottom: 46px; }
+}
+
+/* Keep the identity action and its hint clear of the bottom log on short phones.
+   The verification form retains its own layout. */
+@media (max-width: 600px) and (max-height: 640px) {
+  #dsh-startup-root.dsu-root[data-stage="1"]:not(.dsu-auth-stage) .dsu-center,
+  #dsh-startup-root.dsu-root[data-stage="2"]:not(.dsu-auth-stage) .dsu-center { top: 42%; }
+  #dsh-startup-root.dsu-root:not(.dsu-auth-stage) .dsu-action { top: 51%; }
+}
+
+@media (max-height: 720px) and (min-width: 601px) {
+  #dsh-startup-root.dsu-root .dsu-w1 { font-size: clamp(2rem, 7vh, 4rem); }
+  #dsh-startup-root.dsu-root .dsu-w2 { font-size: clamp(1.125rem, 4vh, 2rem); }
+  #dsh-startup-root.dsu-root .dsu-w4 { font-size: clamp(1.375rem, 3.5vh, 1.75rem); }
+}

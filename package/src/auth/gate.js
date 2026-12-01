@@ -38,11 +38,16 @@ export function getGate(config = {}) {
     for (const [element, inert] of inertElements) element.inert = inert
     inertElements.clear()
   }
-  function close() {
-    if (cooldownTimer) clearInterval(cooldownTimer)
+  // Replays hide the prompt without granting access or completing verification.
+  // The shared wait and cooldown remain active for the next identity stage.
+  function hidePrompt() {
     if (dialog?.open) { if (dialog.close) dialog.close(); else dialog.removeAttribute('open') }
     if (input) input.value = ''
     document.getElementById('dsh-startup-root')?.classList.remove('dsu-auth-stage')
+  }
+  function close() {
+    if (cooldownTimer) clearInterval(cooldownTimer)
+    hidePrompt()
     if (resolveWaiting) { const done = resolveWaiting; resolveWaiting = null; waiting = null; done() }
   }
   function configure(next) {
@@ -53,8 +58,8 @@ export function getGate(config = {}) {
     dialog.dataset.theme = display.theme === 'dark' ? 'dark' : 'light'
     const inline = dialog.classList.contains('dsu-auth-inline')
     dialog.querySelector('label').textContent = recoveryMode ? '一次性恢复码' : display.otpLabel
-    dialog.querySelector('#dsu-auth-description').textContent = recoveryMode ? '输入绑定时保存的恢复码，每个只能使用一次。' : inline ? formatCopy(display.otpHint, display) : '输入手机验证器中的六位动态验证码。'
-    recovery.textContent = recoveryMode ? '使用动态验证码' : display.recoveryLabel
+    dialog.querySelector('#dsu-auth-description').textContent = recoveryMode ? '输入绑定时保存的恢复码，每个只能使用一次。' : inline ? formatCopy(display.otpHint, display) : '输入手机验证器中的六位接入授权码。'
+    recovery.textContent = recoveryMode ? '使用接入授权码' : display.recoveryLabel
     submit.textContent = display.otpButton
     const card = dialog.querySelector('.dsu-auth-identity')
     card.textContent = ''
@@ -176,7 +181,7 @@ export function getGate(config = {}) {
     input.focus()
     return waiting
   }
-  const gate = { initialize, ensure, refresh, configure, isUnlocked, lockPage, releasePage, updateSession(session) { saveSession(session); initializing = null; return refresh() } }
+  const gate = { initialize, ensure, hidePrompt, refresh, configure, isUnlocked, lockPage, releasePage, updateSession(session) { saveSession(session); initializing = null; return refresh() } }
   window.__DSH_STARTUP_GATE__ = gate
   return gate
 }

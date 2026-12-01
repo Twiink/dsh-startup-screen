@@ -4,7 +4,7 @@
  * 风格取自参考片（Hypergryph 式开机序列）：黑色序幕 → 灰白过曝洗白 → 暖白
  * "技术档案" 底板 → 等宽字距状态行 → 环形准星扫描 → WELCOME 版式 → 色散故障。
  *
- * 全部字体都取系统自带字体，零网络依赖：
+ * 说明与数据使用系统字体，标题展示字体由 typography.css 随包提供：
  *   --dsu-din   Bahnschrift（Windows 10+ 自带 DIN 1451 风格，对应参考片里
  *               "RHINE LAB / SYNTHESIZE INFORMATION" 那种窄体技术字）
  *   --dsu-mono  Cascadia Mono / Consolas（对应参考片里的等宽字距小字）
@@ -36,7 +36,7 @@
   --dsu-box-ink: #ffffff;
   --dsu-sub-glow: 0 0 6px rgba(255, 255, 255, 0.9);
 
-  /* 字体全部取系统自带，不下发 webfont（启动零抖动）。
+  /* 正文和数据的系统字体回退链；展示字体独立配置在 typography.css。
      三档回退链覆盖 Win / macOS / Linux：
        DIN 风格窄体重黑：Bahnschrift(Win) → DIN Alternate(macOS) → Ubuntu/Roboto Condensed(Linux)
        等宽：Cascadia Mono(Win) → SFMono/Consolas → DejaVu Sans Mono(Linux)

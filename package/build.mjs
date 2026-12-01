@@ -10,7 +10,7 @@ await build({ ...common, entryPoints: ['src/host/index.js'], outfile: 'lib/index
 await build({ ...common, entryPoints: ['src/splash/entry.js'], outfile: 'lib/splash.js', platform: 'browser', target: 'es2020', format: 'iife', loader: { '.html': 'text' } })
 await build({ ...common, entryPoints: ['src/bootstrap.js'], outfile: 'lib/bootstrap.js', platform: 'browser', target: 'es2020', format: 'iife', loader: { '.html': 'text' } })
 await build({ ...common, entryPoints: ['src/styles/critical.css'], outfile: 'lib/critical.css' })
-await build({ ...common, entryPoints: ['src/styles/splash.css'], outfile: 'lib/splash.css' })
+await build({ ...common, entryPoints: ['src/styles/splash.css'], outfile: 'lib/splash.css', loader: { '.woff2': 'dataurl' } })
 await build({ ...common, entryPoints: ['src/settings/settings.css'], outfile: 'lib/settings.css' })
 const settings = await build({ ...common, entryPoints: ['src/settings/entry.js'], platform: 'browser', target: 'es2020', format: 'iife', globalName: 'StartupSettings', loader: { '.html': 'text' }, write: false })
 const wrapper = `window.__ModuleLoader__.load({ id: 'dsh-startup-screen', factory: (require) => {\n${settings.outputFiles[0].text}\nreturn StartupSettings.createPlugin(require('react'))\n} });\n`

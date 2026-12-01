@@ -18,6 +18,7 @@ import { createVoice } from './voice.js'
   window.__DSH_STARTUP_LOADED__ = true
 
   var ROOT_ID = 'dsh-startup-root'
+  var retired = false
 
   function cfg() {
     var raw = (window.__DSH_STARTUP__ && typeof window.__DSH_STARTUP__ === 'object')
@@ -59,9 +60,12 @@ import { createVoice } from './voice.js'
 
   /** 重播：把运行时脚本重新挂一次（配置/身份名称改动后 preview 用它）。 */
   function injectSelf() {
-    if (!gate.isUnlocked()) { gate.ensure().then(injectSelf); return }
+    if (retired) return
+    retired = true
     finished = true; skipped = true
     window.__DSH_STARTUP_NO_ANIMATION__ = false
+    // Authentication belongs to step 2 of the new run, including previews.
+    gate.hidePrompt()
     try { cleanupSound(); particles.stop(); releaseAll(); view.dispose(); removeSkipHandlers() } catch {}
     /* 重播（设置页「立即预览」/ 改完配置重放）：先把**这一轮**的声源收掉。
        脚本被重新注入后是一份全新的模块实例，BGM 的 audio 元素挂在旧闭包里，
@@ -101,7 +105,9 @@ import { createVoice } from './voice.js'
 
   if (window.__DSH_STARTUP_NO_ANIMATION__ === true) {
     var revealOnly = function () {
+      if (retired) return Promise.resolve()
       return gate.ensure().then(function () {
+        if (retired) return
         document.getElementById(ROOT_ID)?.remove()
         document.documentElement.classList.remove('dsu-lock')
         gate.releasePage()
@@ -347,6 +353,7 @@ import { createVoice } from './voice.js'
 
   /* ── 时间线 ───────────────────────────────────────────────────────────── */
   function run() {
+    if (retired) return Promise.resolve()
     return Promise.resolve()
       /* 独立开场：大幅蓝色粒子鲸鱼，成形后保留粒子质感。 */
       .then(function () {
@@ -618,7 +625,7 @@ import { createVoice } from './voice.js'
   }
 
   function finish() {
-    if (revealed) return
+    if (retired || revealed) return
     if (!gate.isUnlocked()) {
       finished = true
       releaseAll()

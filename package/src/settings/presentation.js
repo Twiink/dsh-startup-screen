@@ -40,7 +40,7 @@ export function createPresentationControls(react) {
         h('h3', { className: '__ss_groupTitle' }, '公共文案'),
         field('nameLabel', '身份名称标签'), field('idLabel', '身份编号标签'), field('levelLabel', '权限等级标签'),
         field('skipLabel', '跳过按钮文案'), field('actionHint', '交互提示'),
-        field('otpLabel', '验证码标签'), field('otpButton', '验证按钮文案'), field('recoveryLabel', '恢复码入口文案'), field('otpHint', '验证码提示')
+        field('otpLabel', '授权码标签'), field('otpButton', '验证按钮文案'), field('recoveryLabel', '恢复码入口文案'), field('otpHint', '授权码提示')
       )
     )
   }

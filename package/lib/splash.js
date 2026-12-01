@@ -1,6 +1,6 @@
 (() => {
   // src/auth/verification.html
-  var verification_default = '<dialog id="dsh-startup-auth" aria-labelledby="dsu-auth-title" aria-describedby="dsu-auth-description">\n  <form method="post" action="/dsh-startup/auth/verify" class="dsu-auth-form">\n    <h2 id="dsu-auth-title">验证身份</h2>\n    <p id="dsu-auth-description">输入手机验证器中的六位动态验证码。</p>\n    <div class="dsu-auth-identity" hidden></div>\n    <label for="dsu-auth-code">动态验证码</label>\n    <input id="dsu-auth-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required spellcheck="false" autocapitalize="none" aria-describedby="dsu-auth-message" enterkeyhint="done">\n    <p id="dsu-auth-message" role="status" aria-live="polite"></p>\n    <button type="submit">验证并继续</button>\n    <button type="button" class="dsu-auth-recovery">使用恢复码</button>\n    <button type="button" class="dsu-auth-retry" hidden>重新连接</button>\n  </form>\n</dialog>\n';
+  var verification_default = '<dialog id="dsh-startup-auth" aria-labelledby="dsu-auth-title" aria-describedby="dsu-auth-description">\n  <form method="post" action="/dsh-startup/auth/verify" class="dsu-auth-form">\n    <h2 id="dsu-auth-title">验证身份</h2>\n    <p id="dsu-auth-description">输入手机验证器中的六位接入授权码。</p>\n    <div class="dsu-auth-identity" hidden></div>\n    <label for="dsu-auth-code">接入授权码</label>\n    <input id="dsu-auth-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required spellcheck="false" autocapitalize="none" aria-describedby="dsu-auth-message" enterkeyhint="done">\n    <p id="dsu-auth-message" role="status" aria-live="polite"></p>\n    <button type="submit">验证并继续</button>\n    <button type="button" class="dsu-auth-recovery">使用恢复码</button>\n    <button type="button" class="dsu-auth-retry" hidden>重新连接</button>\n  </form>\n</dialog>\n';
 
   // src/auth/client.js
   var SESSION_KEY = "dsh-startup-screen:unlock";
@@ -53,14 +53,14 @@
   var STEP_COPY = [
     { zh: "需要访问许可", en: "ACCESS PERMISSION REQUIRED", log: "等待用户授权…", logEn: "AWAITING OPERATOR CONSENT", btnZh: "授予访问权限", btnEn: "GRANT ACCESS" },
     { zh: "身份资料确认", en: "IDENTITY VERIFICATION", log: "核对身份资料…", logEn: "MATCHING OPERATOR RECORD", btnZh: "确认身份", btnEn: "CONFIRM IDENTITY" },
-    { zh: "接收访问需求", en: "ACCESS REQUEST RECEIVED", log: "接收访问需求，建立会话通道…", logEn: "HANDSHAKE ESTABLISHED" },
+    { zh: "接入序列启动", en: "ACCESS SEQUENCE INITIATED", log: "粒子阵列就绪，正在建立会话通道…", logEn: "PARTICLE ARRAY READY" },
     { zh: "开始读取权限", en: "PERMISSION READ STARTED", log: "开始读取权限，索引工作区与会话…", logEn: "READING PERMISSION SET" },
     { zh: "读取完毕 · 核验通过", en: "READ COMPLETE · VERIFIED", log: "读取完毕，核验通过，权限已授予", logEn: "PERMISSION AUTHORIZED" },
     { log: "身份验证完成，会话已建立", logEn: "IDENTITY VERIFIED · SESSION {session}" }
   ];
   var PRESENTATION = {
     welcomeTemplate: "欢迎回来，{name}",
-    welcomeEyebrow: "WELCOME TO",
+    welcomeEyebrow: "WELCOME BACK",
     welcomeMark: "D E E P S E E K  ·  H A R N E S S",
     identityLine: "· ID CONFIRMED : {id}",
     nameLabel: "身份名称",
@@ -68,7 +68,7 @@
     levelLabel: "权限等级",
     skipLabel: "跳过动画 ▸",
     actionHint: "按 Enter / Space，或点击按钮继续",
-    otpLabel: "动态验证码",
+    otpLabel: "接入授权码",
     otpHint: "通过验证后继续第 3 步；跳过动画不会跳过验证",
     otpButton: "验证并继续",
     recoveryLabel: "使用恢复码"
@@ -206,14 +206,17 @@
       for (const [element, inert] of inertElements) element.inert = inert;
       inertElements.clear();
     }
-    function close() {
-      if (cooldownTimer) clearInterval(cooldownTimer);
+    function hidePrompt() {
       if (dialog?.open) {
         if (dialog.close) dialog.close();
         else dialog.removeAttribute("open");
       }
       if (input) input.value = "";
       document.getElementById("dsh-startup-root")?.classList.remove("dsu-auth-stage");
+    }
+    function close() {
+      if (cooldownTimer) clearInterval(cooldownTimer);
+      hidePrompt();
       if (resolveWaiting) {
         const done = resolveWaiting;
         resolveWaiting = null;
@@ -229,8 +232,8 @@
       dialog.dataset.theme = display.theme === "dark" ? "dark" : "light";
       const inline = dialog.classList.contains("dsu-auth-inline");
       dialog.querySelector("label").textContent = recoveryMode ? "一次性恢复码" : display.otpLabel;
-      dialog.querySelector("#dsu-auth-description").textContent = recoveryMode ? "输入绑定时保存的恢复码，每个只能使用一次。" : inline ? formatCopy(display.otpHint, display) : "输入手机验证器中的六位动态验证码。";
-      recovery.textContent = recoveryMode ? "使用动态验证码" : display.recoveryLabel;
+      dialog.querySelector("#dsu-auth-description").textContent = recoveryMode ? "输入绑定时保存的恢复码，每个只能使用一次。" : inline ? formatCopy(display.otpHint, display) : "输入手机验证器中的六位接入授权码。";
+      recovery.textContent = recoveryMode ? "使用接入授权码" : display.recoveryLabel;
       submit.textContent = display.otpButton;
       const card = dialog.querySelector(".dsu-auth-identity");
       card.textContent = "";
@@ -393,7 +396,7 @@
       input.focus();
       return waiting;
     }
-    const gate = { initialize, ensure, refresh, configure, isUnlocked, lockPage, releasePage, updateSession(session) {
+    const gate = { initialize, ensure, hidePrompt, refresh, configure, isUnlocked, lockPage, releasePage, updateSession(session) {
       saveSession(session);
       initializing = null;
       return refresh();
@@ -668,12 +671,12 @@
       progress: 0.5
     },
     {
-      zh: "接收访问需求",
-      en: "ACCESS REQUEST RECEIVED",
+      zh: "接入序列启动",
+      en: "ACCESS SEQUENCE INITIATED",
       say: "Access request received.",
       audio: "line-3",
-      log: "接收访问需求，建立会话通道…",
-      logEn: "HANDSHAKE ESTABLISHED",
+      log: "粒子阵列就绪，正在建立会话通道…",
+      logEn: "PARTICLE ARRAY READY",
       badge: "REQUEST",
       action: "auto",
       hold: 1200,
@@ -840,7 +843,7 @@
   var archive_default = '<header class="dsu-brand">\n<div class="dsu-brand-1">\n</div>\n<div class="dsu-brand-2">\n</div>\n<div class="dsu-brand-3">\n<b>\n</b>\n<span>\n</span>\n</div>\n</header>\n<div class="dsu-stepcount">[ 00 / 06 ] INIT</div>\n<div class="dsu-center">\n<div class="dsu-status">\n<span class="dsu-status-zh">\n</span>\n<i class="dsu-caret">\n</i>\n</div>\n<div class="dsu-sub-en">\n</div>\n<div class="dsu-rule">\n</div>\n<div class="dsu-logo">\n</div>\n<div class="dsu-dots" hidden>\n</div>\n</div>\n<div class="dsu-idline">\n</div>\n<div class="dsu-facts dsu-facts-1">\n</div>\n<div class="dsu-facts dsu-facts-2">\n</div>\n<div class="dsu-reticle">\n</div>\n<div class="dsu-hex" aria-hidden="true" hidden>\n</div>\n<div class="dsu-readout" hidden>\n</div>\n<div class="dsu-trace">\n</div>\n';
 
   // src/splash/templates/welcome.html
-  var welcome_default = '<div class="dsu-welcome">\n<div class="dsu-w1">WELCOME TO</div>\n<div class="dsu-w2">\n</div>\n<div class="dsu-w3">\n</div>\n<div class="dsu-w4">\n</div>\n</div>\n';
+  var welcome_default = '<div class="dsu-welcome">\n<div class="dsu-w1">WELCOME BACK</div>\n<div class="dsu-w2">\n</div>\n<div class="dsu-w3">\n</div>\n<div class="dsu-w4">\n</div>\n</div>\n';
 
   // src/splash/templates/interaction.html
   var interaction_default = '<div class="dsu-action">\n<div class="dsu-card" hidden>\n</div>\n<button class="dsu-btn" type="button">\n<span class="dsu-btn-zh">\n</span>\n<span class="dsu-btn-en">\n</span>\n</button>\n<div class="dsu-hint">\n</div>\n</div>\n';
@@ -2134,6 +2137,7 @@
     if (window.__DSH_STARTUP_LOADED__) return;
     window.__DSH_STARTUP_LOADED__ = true;
     var ROOT_ID = "dsh-startup-root";
+    var retired = false;
     function cfg() {
       var raw = window.__DSH_STARTUP__ && typeof window.__DSH_STARTUP__ === "object" ? window.__DSH_STARTUP__ : {};
       var out = {};
@@ -2166,13 +2170,12 @@
       return F.hash ? String(F.hash) : "--------";
     }
     function injectSelf() {
-      if (!gate.isUnlocked()) {
-        gate.ensure().then(injectSelf);
-        return;
-      }
+      if (retired) return;
+      retired = true;
       finished = true;
       skipped = true;
       window.__DSH_STARTUP_NO_ANIMATION__ = false;
+      gate.hidePrompt();
       try {
         cleanupSound();
         particles.stop();
@@ -2226,7 +2229,9 @@
     }
     if (window.__DSH_STARTUP_NO_ANIMATION__ === true) {
       var revealOnly = function() {
+        if (retired) return Promise.resolve();
         return gate.ensure().then(function() {
+          if (retired) return;
           document.getElementById(ROOT_ID)?.remove();
           document.documentElement.classList.remove("dsu-lock");
           gate.releasePage();
@@ -2489,6 +2494,7 @@
       };
     })();
     function run() {
+      if (retired) return Promise.resolve();
       return Promise.resolve().then(function() {
         ui.blackInner.classList.add("dsu-in");
         audio.rise();
@@ -2738,7 +2744,7 @@
       });
     }
     function finish() {
-      if (revealed) return;
+      if (retired || revealed) return;
       if (!gate.isUnlocked()) {
         finished = true;
         releaseAll();

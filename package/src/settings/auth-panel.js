@@ -57,13 +57,13 @@ export function createAuthPanel(react) {
       h('button', { className: '__ss_btn __ss_btnPrimary', type: 'button', disabled: busy, onClick: setup ? activate : () => setCodes(null) }, setup ? '已保存恢复码，启用解锁' : '已保存恢复码')
     ) : null
     const proofInput = h('div', { className: '__ss_field' },
-      h('label', { htmlFor: 'startup-settings-auth-code', className: '__ss_label' }, recovery && !setup ? '一次性恢复码' : '动态验证码'),
+      h('label', { htmlFor: 'startup-settings-auth-code', className: '__ss_label' }, recovery && !setup ? '一次性恢复码' : '接入授权码'),
       h('input', { id: 'startup-settings-auth-code', className: '__ss_input __ss_inputMono', type: 'text', name: recovery && !setup ? 'recoveryCode' : 'code', inputMode: recovery && !setup ? 'text' : 'numeric', autoComplete: recovery && !setup ? 'off' : 'one-time-code', required: true, pattern: recovery && !setup ? '[A-Fa-f0-9\\s-]+' : '[0-9]{6}', maxLength: recovery && !setup ? 64 : 6, minLength: recovery && !setup ? 1 : 6, value: proof, spellCheck: false, autoCapitalize: 'none', onChange: (e) => setProof(e.target.value) }),
-      !setup ? h('button', { className: '__ss_btn', type: 'button', disabled: busy, onClick: () => { setProof(''); setRecovery(!recovery) } }, recovery ? '使用动态验证码' : '使用恢复码') : null
+      !setup ? h('button', { className: '__ss_btn', type: 'button', disabled: busy, onClick: () => { setProof(''); setRecovery(!recovery) } }, recovery ? '使用接入授权码' : '使用恢复码') : null
     )
     return h('section', { className: '__ss_group', 'aria-labelledby': 'startup-auth-heading' },
       h('h3', { id: 'startup-auth-heading', className: '__ss_groupTitle' }, '启动解锁'),
-      h('p', { className: '__ss_hint' }, '默认关闭。启用后输入手机验证器的动态验证码才能进入；同一标签页刷新无需重新验证。'),
+      h('p', { className: '__ss_hint' }, '默认关闭。启用后在第 2 步身份资料确认中输入手机验证器的接入授权码，通过后继续其余步骤；同一标签页刷新无需重新验证。'),
       status ? h('p', { className: '__ss_status' }, status.enabled ? `已启用 · 剩余恢复码 ${status.recoveryRemaining} 个` : '未启用') : null,
       setup && !codes ? h('div', { className: '__ss_pairing' },
         h('p', null, '用手机验证器扫描二维码，或手动添加下方密钥。'),
@@ -83,7 +83,7 @@ export function createAuthPanel(react) {
           h('button', { className: '__ss_btn', type: 'button', disabled: busy || !proof, onClick: disable }, '关闭并解除绑定'),
           h('button', { className: '__ss_btn', type: 'button', disabled: busy || !proof, onClick: begin }, '更换验证器'),
           h('button', { className: '__ss_btn', type: 'button', disabled: busy || !proof, onClick: regenerate }, '重新生成恢复码'))
-      ) : h('button', { className: '__ss_btn __ss_btnPrimary', type: 'button', disabled: busy, onClick: begin }, '启用动态验证码') : null,
+      ) : h('button', { className: '__ss_btn __ss_btnPrimary', type: 'button', disabled: busy, onClick: begin }, '启用接入授权码') : null,
       error ? h('p', { className: '__ss_err', role: 'alert' }, error) : null,
       notice ? h('p', { className: '__ss_ok', role: 'status' }, notice) : null
     )

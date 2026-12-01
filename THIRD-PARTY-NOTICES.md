@@ -43,8 +43,16 @@ WebAudio 合成、BGM 静音），不会因素材问题中断启动。
 
 ## 五、字体
 
-插件不附带字体文件。界面中文优先使用系统字体（`Noto Sans SC`，回退 `PingFang SC` /
-`Microsoft YaHei`），不涉及字体授权。
+展示文字随包附带两种 SIL Open Font License 1.1 字体：
+
+- **站酷庆科黄油体 / ZCOOL QingKe HuangYou**：Copyright 2018 The ZCOOL QingKe
+  HuangYou Project Authors；用于中文标题和欢迎语。
+- **Orbitron**：Copyright 2018 The Orbitron Project Authors，Reserved Font Name:
+  "Orbitron"；用于英文标题、副标题及品牌展示文字。
+
+来源、字体文件与完整许可位于 `package/src/assets/fonts/`（npm 包内为
+`src/assets/fonts/`）；中文字体仅转换为 WOFF2，保留完整字形。构建后字体嵌入样式，
+无需访问外部字体服务。说明、身份资料、验证码和系统数据继续使用系统字体。
 
 ## 六、商标与从属
 

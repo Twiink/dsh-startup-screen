@@ -160,18 +160,18 @@ var StartupSettings = (() => {
       const proofInput = h(
         "div",
         { className: "__ss_field" },
-        h("label", { htmlFor: "startup-settings-auth-code", className: "__ss_label" }, recovery && !setup ? "一次性恢复码" : "动态验证码"),
+        h("label", { htmlFor: "startup-settings-auth-code", className: "__ss_label" }, recovery && !setup ? "一次性恢复码" : "接入授权码"),
         h("input", { id: "startup-settings-auth-code", className: "__ss_input __ss_inputMono", type: "text", name: recovery && !setup ? "recoveryCode" : "code", inputMode: recovery && !setup ? "text" : "numeric", autoComplete: recovery && !setup ? "off" : "one-time-code", required: true, pattern: recovery && !setup ? "[A-Fa-f0-9\\s-]+" : "[0-9]{6}", maxLength: recovery && !setup ? 64 : 6, minLength: recovery && !setup ? 1 : 6, value: proof, spellCheck: false, autoCapitalize: "none", onChange: (e) => setProof(e.target.value) }),
         !setup ? h("button", { className: "__ss_btn", type: "button", disabled: busy, onClick: () => {
           setProof("");
           setRecovery(!recovery);
-        } }, recovery ? "使用动态验证码" : "使用恢复码") : null
+        } }, recovery ? "使用接入授权码" : "使用恢复码") : null
       );
       return h(
         "section",
         { className: "__ss_group", "aria-labelledby": "startup-auth-heading" },
         h("h3", { id: "startup-auth-heading", className: "__ss_groupTitle" }, "启动解锁"),
-        h("p", { className: "__ss_hint" }, "默认关闭。启用后输入手机验证器的动态验证码才能进入；同一标签页刷新无需重新验证。"),
+        h("p", { className: "__ss_hint" }, "默认关闭。启用后在第 2 步身份资料确认中输入手机验证器的接入授权码，通过后继续其余步骤；同一标签页刷新无需重新验证。"),
         status ? h("p", { className: "__ss_status" }, status.enabled ? `已启用 · 剩余恢复码 ${status.recoveryRemaining} 个` : "未启用") : null,
         setup && !codes ? h(
           "div",
@@ -202,7 +202,7 @@ var StartupSettings = (() => {
             h("button", { className: "__ss_btn", type: "button", disabled: busy || !proof, onClick: begin }, "更换验证器"),
             h("button", { className: "__ss_btn", type: "button", disabled: busy || !proof, onClick: regenerate }, "重新生成恢复码")
           )
-        ) : h("button", { className: "__ss_btn __ss_btnPrimary", type: "button", disabled: busy, onClick: begin }, "启用动态验证码") : null,
+        ) : h("button", { className: "__ss_btn __ss_btnPrimary", type: "button", disabled: busy, onClick: begin }, "启用接入授权码") : null,
         error ? h("p", { className: "__ss_err", role: "alert" }, error) : null,
         notice ? h("p", { className: "__ss_ok", role: "status" }, notice) : null
       );
@@ -213,14 +213,14 @@ var StartupSettings = (() => {
   var STEP_COPY = [
     { zh: "需要访问许可", en: "ACCESS PERMISSION REQUIRED", log: "等待用户授权…", logEn: "AWAITING OPERATOR CONSENT", btnZh: "授予访问权限", btnEn: "GRANT ACCESS" },
     { zh: "身份资料确认", en: "IDENTITY VERIFICATION", log: "核对身份资料…", logEn: "MATCHING OPERATOR RECORD", btnZh: "确认身份", btnEn: "CONFIRM IDENTITY" },
-    { zh: "接收访问需求", en: "ACCESS REQUEST RECEIVED", log: "接收访问需求，建立会话通道…", logEn: "HANDSHAKE ESTABLISHED" },
+    { zh: "接入序列启动", en: "ACCESS SEQUENCE INITIATED", log: "粒子阵列就绪，正在建立会话通道…", logEn: "PARTICLE ARRAY READY" },
     { zh: "开始读取权限", en: "PERMISSION READ STARTED", log: "开始读取权限，索引工作区与会话…", logEn: "READING PERMISSION SET" },
     { zh: "读取完毕 · 核验通过", en: "READ COMPLETE · VERIFIED", log: "读取完毕，核验通过，权限已授予", logEn: "PERMISSION AUTHORIZED" },
     { log: "身份验证完成，会话已建立", logEn: "IDENTITY VERIFIED · SESSION {session}" }
   ];
   var PRESENTATION = {
     welcomeTemplate: "欢迎回来，{name}",
-    welcomeEyebrow: "WELCOME TO",
+    welcomeEyebrow: "WELCOME BACK",
     welcomeMark: "D E E P S E E K  ·  H A R N E S S",
     identityLine: "· ID CONFIRMED : {id}",
     nameLabel: "身份名称",
@@ -228,7 +228,7 @@ var StartupSettings = (() => {
     levelLabel: "权限等级",
     skipLabel: "跳过动画 ▸",
     actionHint: "按 Enter / Space，或点击按钮继续",
-    otpLabel: "动态验证码",
+    otpLabel: "接入授权码",
     otpHint: "通过验证后继续第 3 步；跳过动画不会跳过验证",
     otpButton: "验证并继续",
     recoveryLabel: "使用恢复码"
@@ -665,10 +665,10 @@ var StartupSettings = (() => {
           field("levelLabel", "权限等级标签"),
           field("skipLabel", "跳过按钮文案"),
           field("actionHint", "交互提示"),
-          field("otpLabel", "验证码标签"),
+          field("otpLabel", "授权码标签"),
           field("otpButton", "验证按钮文案"),
           field("recoveryLabel", "恢复码入口文案"),
-          field("otpHint", "验证码提示")
+          field("otpHint", "授权码提示")
         )
       );
     };
@@ -1116,7 +1116,7 @@ var StartupSettings = (() => {
   }
 
   // src/auth/verification.html
-  var verification_default = '<dialog id="dsh-startup-auth" aria-labelledby="dsu-auth-title" aria-describedby="dsu-auth-description">\n  <form method="post" action="/dsh-startup/auth/verify" class="dsu-auth-form">\n    <h2 id="dsu-auth-title">验证身份</h2>\n    <p id="dsu-auth-description">输入手机验证器中的六位动态验证码。</p>\n    <div class="dsu-auth-identity" hidden></div>\n    <label for="dsu-auth-code">动态验证码</label>\n    <input id="dsu-auth-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required spellcheck="false" autocapitalize="none" aria-describedby="dsu-auth-message" enterkeyhint="done">\n    <p id="dsu-auth-message" role="status" aria-live="polite"></p>\n    <button type="submit">验证并继续</button>\n    <button type="button" class="dsu-auth-recovery">使用恢复码</button>\n    <button type="button" class="dsu-auth-retry" hidden>重新连接</button>\n  </form>\n</dialog>\n';
+  var verification_default = '<dialog id="dsh-startup-auth" aria-labelledby="dsu-auth-title" aria-describedby="dsu-auth-description">\n  <form method="post" action="/dsh-startup/auth/verify" class="dsu-auth-form">\n    <h2 id="dsu-auth-title">验证身份</h2>\n    <p id="dsu-auth-description">输入手机验证器中的六位接入授权码。</p>\n    <div class="dsu-auth-identity" hidden></div>\n    <label for="dsu-auth-code">接入授权码</label>\n    <input id="dsu-auth-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required spellcheck="false" autocapitalize="none" aria-describedby="dsu-auth-message" enterkeyhint="done">\n    <p id="dsu-auth-message" role="status" aria-live="polite"></p>\n    <button type="submit">验证并继续</button>\n    <button type="button" class="dsu-auth-recovery">使用恢复码</button>\n    <button type="button" class="dsu-auth-retry" hidden>重新连接</button>\n  </form>\n</dialog>\n';
 
   // src/auth/gate.js
   function getGate(config = {}) {
@@ -1164,14 +1164,17 @@ var StartupSettings = (() => {
       for (const [element, inert] of inertElements) element.inert = inert;
       inertElements.clear();
     }
-    function close() {
-      if (cooldownTimer) clearInterval(cooldownTimer);
+    function hidePrompt() {
       if (dialog?.open) {
         if (dialog.close) dialog.close();
         else dialog.removeAttribute("open");
       }
       if (input) input.value = "";
       document.getElementById("dsh-startup-root")?.classList.remove("dsu-auth-stage");
+    }
+    function close() {
+      if (cooldownTimer) clearInterval(cooldownTimer);
+      hidePrompt();
       if (resolveWaiting) {
         const done = resolveWaiting;
         resolveWaiting = null;
@@ -1187,8 +1190,8 @@ var StartupSettings = (() => {
       dialog.dataset.theme = display.theme === "dark" ? "dark" : "light";
       const inline = dialog.classList.contains("dsu-auth-inline");
       dialog.querySelector("label").textContent = recoveryMode ? "一次性恢复码" : display.otpLabel;
-      dialog.querySelector("#dsu-auth-description").textContent = recoveryMode ? "输入绑定时保存的恢复码，每个只能使用一次。" : inline ? formatCopy(display.otpHint, display) : "输入手机验证器中的六位动态验证码。";
-      recovery.textContent = recoveryMode ? "使用动态验证码" : display.recoveryLabel;
+      dialog.querySelector("#dsu-auth-description").textContent = recoveryMode ? "输入绑定时保存的恢复码，每个只能使用一次。" : inline ? formatCopy(display.otpHint, display) : "输入手机验证器中的六位接入授权码。";
+      recovery.textContent = recoveryMode ? "使用接入授权码" : display.recoveryLabel;
       submit.textContent = display.otpButton;
       const card = dialog.querySelector(".dsu-auth-identity");
       card.textContent = "";
@@ -1351,7 +1354,7 @@ var StartupSettings = (() => {
       input.focus();
       return waiting;
     }
-    const gate = { initialize, ensure, refresh, configure, isUnlocked, lockPage, releasePage, updateSession(session) {
+    const gate = { initialize, ensure, hidePrompt, refresh, configure, isUnlocked, lockPage, releasePage, updateSession(session) {
       saveSession(session);
       initializing = null;
       return refresh();

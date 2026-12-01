@@ -20,7 +20,7 @@
     });
     await window.__DSH_STARTUP_GATE__?.refresh();
     window.__DSH_STARTUP_API__?.replay();
-    status.textContent = config.auth.enabled ? "离线模拟验证码为 000000，不会生成或保存真实凭据。" : "已应用预览参数。";
+    status.textContent = config.auth.enabled ? "将在第 2 步身份确认中模拟验证，演示码为 000000，不会生成或保存真实凭据。" : "已应用预览参数。";
   });
   field("preview-skip").addEventListener("click", () => window.__DSH_STARTUP_API__?.skip());
   field("preview-collapse").addEventListener("click", () => {

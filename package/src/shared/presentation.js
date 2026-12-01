@@ -2,7 +2,7 @@
 export const STEP_COPY = [
   { zh: '需要访问许可', en: 'ACCESS PERMISSION REQUIRED', log: '等待用户授权…', logEn: 'AWAITING OPERATOR CONSENT', btnZh: '授予访问权限', btnEn: 'GRANT ACCESS' },
   { zh: '身份资料确认', en: 'IDENTITY VERIFICATION', log: '核对身份资料…', logEn: 'MATCHING OPERATOR RECORD', btnZh: '确认身份', btnEn: 'CONFIRM IDENTITY' },
-  { zh: '接收访问需求', en: 'ACCESS REQUEST RECEIVED', log: '接收访问需求，建立会话通道…', logEn: 'HANDSHAKE ESTABLISHED' },
+  { zh: '接入序列启动', en: 'ACCESS SEQUENCE INITIATED', log: '粒子阵列就绪，正在建立会话通道…', logEn: 'PARTICLE ARRAY READY' },
   { zh: '开始读取权限', en: 'PERMISSION READ STARTED', log: '开始读取权限，索引工作区与会话…', logEn: 'READING PERMISSION SET' },
   { zh: '读取完毕 · 核验通过', en: 'READ COMPLETE · VERIFIED', log: '读取完毕，核验通过，权限已授予', logEn: 'PERMISSION AUTHORIZED' },
   { log: '身份验证完成，会话已建立', logEn: 'IDENTITY VERIFIED · SESSION {session}' }
@@ -10,12 +10,12 @@ export const STEP_COPY = [
 
 export const PRESENTATION = {
   welcomeTemplate: '欢迎回来，{name}',
-  welcomeEyebrow: 'WELCOME TO',
+  welcomeEyebrow: 'WELCOME BACK',
   welcomeMark: 'D E E P S E E K  ·  H A R N E S S',
   identityLine: '· ID CONFIRMED : {id}',
   nameLabel: '身份名称', idLabel: '身份编号', levelLabel: '权限等级',
   skipLabel: '跳过动画 ▸', actionHint: '按 Enter / Space，或点击按钮继续',
-  otpLabel: '动态验证码', otpHint: '通过验证后继续第 3 步；跳过动画不会跳过验证',
+  otpLabel: '接入授权码', otpHint: '通过验证后继续第 3 步；跳过动画不会跳过验证',
   otpButton: '验证并继续', recoveryLabel: '使用恢复码'
 }
 export const DISPLAY = { name: true, id: true, level: true, brand: true, metadata: true, selfCheck: true, english: true, footer: true }
