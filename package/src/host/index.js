@@ -95,7 +95,7 @@ function hasRoutes(server) {
  * 交给浏览器半侧显示：profile 名、DSH 版本、模型、插件数、沙箱模式、工作区、
  * 会话数，外加一个由这些算出来的短指纹（首尾呼应用）。
  *
- * 服务可达性**已实测**（隔离实例 + 探测，见 tools/README.md）：
+ * 服务可达性已在隔离实例中实测：
  *   profileContext.name / .cwd / .startedBundles
  *   sandboxPolicy.defaultMode
  *   agentDefaultModel.currentSelection() -> { provider, model }

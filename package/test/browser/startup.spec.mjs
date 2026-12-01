@@ -131,7 +131,7 @@ test('real React settings complete binding only after backup acknowledgement', a
 })
 
 test('both themes and reduced motion render, including a narrow OTP form', async ({ page, request }) => {
-  const output = path.resolve('../outputs/blue-six-step-implementation')
+  const output = path.resolve('../work/blue-six-step-implementation')
   await fs.mkdir(output, { recursive: true })
   for (const theme of ['light', 'dark']) {
     await request.post('/__test/reset', { data: { theme, mode: 'always' } })
@@ -191,7 +191,7 @@ test('identity-stage verification keeps the archive card, configurable copy and 
   await expect(page.locator('.dsu-auth-identity')).toContainText('林同学')
   await expect(page.locator('.dsu-auth-identity')).toContainText('工号-0421')
   await expect(page.getByLabel('手机验证码', { exact: true })).toBeFocused()
-  const output = path.resolve('../outputs/blue-six-step-implementation')
+  const output = path.resolve('../work/blue-six-step-implementation')
   await fs.mkdir(output, { recursive: true })
   await page.screenshot({ path: path.join(output, 'identity-otp.png') })
   await page.setViewportSize({ width: 390, height: 844 })

@@ -47,13 +47,12 @@
   `sfx-tick.mp3`、`sfx-ticks-run.mp3` 共 8 段；`line-6.mp3` 原已随仓库存在。
   合计 9 段音频全部入库、全部进 npm 包。
 - `.gitignore` 删掉 `package/lib/assets/*.mp3` 与两条 `!` 例外，公开仓库不再排除素材；
-  `package/tools/final-voice/`、`reference/`、`_bgm/` 等制作中间产物仍只在本地。
+  原始录音、降噪工程、母带与参照截图等制作中间产物仍只在本地。
 - 声明口径统一为：素材随仓库与 Release 完整发布；权利归各自权利人；代码 MIT
   **不覆盖**素材；再分发前自行确认授权并自行承担再分发责任；权利人异议可开 Issue。
-  同步改写 `README.md`、`THIRD-PARTY-NOTICES.md`、`package/README.md`、
-  `package/lib/assets/README.md` 与安装包内的 `installer/THIRD-PARTY-NOTICES.md`。
-- 版本号 1.6.0 → 1.6.1：`package/package.json`、`lib/client.js` 兜底常量、根 README、
-  INSTALL / package README 的安装示例、`scripts/reinstall-startup-screen.cmd`。
+  同步更新仓库、插件包与安装包内的说明及权利声明。
+- 版本号 1.6.0 → 1.6.1：`package/package.json`、`lib/client.js` 兜底常量、
+  安装示例与 `scripts/reinstall-startup-screen.cmd`。
 
 **为什么**：公开版缺 8 段素材，用户装完听不到台词、界面音效与 BGM，观感与本地
 完整版不一致，还容易被当成插件故障。作者决定改为完整开源，并在声明里写清权利边界，
@@ -130,7 +129,7 @@
 
 **验证**：
 - 先跑两轮**服务可达性探测**（隔离实例 + 环境变量触发的临时探针），
-  确认 19 个服务可达、并拿到每个方法真实的返回结构 → 见 `docs/findings.md` §3
+  确认 19 个服务可达、并拿到每个方法真实的返回结构
 - 隔离实例端到端：首屏载荷 `ready:true / model:deepseek-flash /
   sandbox:workspace-write / version:0.2.1-rc.1 / hash:DA718A20`，8/8 断言 PASS
 - 反向验证：去掉 `—` 兜底、把 REV 改回硬编码 → 3 条断言报错

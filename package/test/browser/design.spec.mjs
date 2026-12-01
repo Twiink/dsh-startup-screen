@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-const output = path.resolve('../outputs/blue-six-step-implementation')
+const output = path.resolve('../work/blue-six-step-implementation')
 const ready = page => page.waitForFunction(() => !!window.__DSH_STARTUP_API__)
 const stage = (page, number) => expect(page.locator('#dsh-startup-root')).toHaveAttribute('data-stage', String(number))
 test.beforeEach(async ({ request }) => { await request.post('/__test/reset', { data: {} }); await fs.mkdir(output, { recursive: true }) })

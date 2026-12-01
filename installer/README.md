@@ -76,7 +76,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\uninstall.ps1"
 | 系统 | Windows 10 / 11（本安装器只在 Windows 上实测） |
 | DSH | DeepSeek Harness 桌面端，**至少打开过一次**（生成 `desktop` profile） |
 | 权限 | 当前用户可写 `%USERPROFILE%\.dsh`；不需要管理员 |
-| 网络 | 不需要；插件零运行时依赖，tgz 本地安装 |
+| 网络 | 安装器使用本地 tgz；插件运行时依赖由 DSH 自带包管理器解析 |
 | Node/npm | 不需要单独安装，DSH 自带运行时与 pnpm |
 
 ## 常见问题

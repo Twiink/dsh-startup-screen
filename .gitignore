@@ -8,6 +8,8 @@ _edgetmp/
 _reverse_check/
 profile-backup/
 _tmp_*/
+outputs/
+work/
 _开工简报.md
 _开工简报.历史/
 _项目卡.md
