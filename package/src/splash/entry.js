@@ -96,7 +96,6 @@ import { createVoice } from './voice.js'
   if (window.__DSH_STARTUP_SKIP__ === true) {
     window.__DSH_STARTUP_API__ = {
       replay: injectSelf,
-      skip: function () {},
       finish: function () {},
       config: C
     }
@@ -114,7 +113,7 @@ import { createVoice } from './voice.js'
         window.dispatchEvent(new CustomEvent('dsh-startup:done'))
       })
     }
-    window.__DSH_STARTUP_API__ = { replay: injectSelf, skip: revealOnly, finish: revealOnly, config: C }
+    window.__DSH_STARTUP_API__ = { replay: injectSelf, finish: revealOnly, config: C }
     revealOnly()
     return
   }
@@ -283,7 +282,7 @@ import { createVoice } from './voice.js'
   var ui = view.ui
   root.dataset.stage = '0'
   var systemMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')
-  var motionOff = C.reducedMotion || !!systemMotion?.matches
+  var motionOff = !!systemMotion?.matches
   root.classList.toggle('dsu-reduced-motion', motionOff)
   var q = function (s) { return root.querySelector(s) }
   var field = createField(C, F, ui)
@@ -292,8 +291,6 @@ import { createVoice } from './voice.js'
   function setMotion(value) {
     motionOff = value || !!systemMotion?.matches
     root.classList.toggle('dsu-reduced-motion', motionOff)
-    ui.motion.setAttribute('aria-pressed', String(motionOff))
-    ui.motion.disabled = !!systemMotion?.matches
     if (motionOff) {
       particles.stop(); stopField(); stopDecode()
       if (hexTimer) { clearInterval(hexTimer); hexTimer = null }
@@ -301,9 +298,7 @@ import { createVoice } from './voice.js'
     }
     else if (!finished) startField()
   }
-  function motionClick() { setMotion(!motionOff) }
-  function motionPreference() { setMotion(C.reducedMotion) }
-  ui.motion.addEventListener('click', motionClick)
+  function motionPreference() { setMotion(false) }
   systemMotion?.addEventListener?.('change', motionPreference)
   setMotion(motionOff)
   gate.lockPage()
@@ -414,7 +409,6 @@ import { createVoice } from './voice.js'
           '系统自检中… 插件 ' + factText(F.plugins) + ' · 活跃 ' + factText(F.activePlugins) + ' · 会话 ' + factText(F.sessions),
           'SYSTEM SELF-CHECK · ' + factText(F.activePlugins) + '/' + factText(F.plugins) + ' ACTIVE'
         )
-        if (C.allowSkip) ui.skip.classList.add('dsu-in')
         return wait(700)
       })
       .then(function () { ui.black.style.display = 'none'; particles.stop(); root.classList.remove('dsu-particle-exit'); sweep() })
@@ -649,8 +643,7 @@ import { createVoice } from './voice.js'
     stopHex()
     voice.stop()
     audio.stop()
-    /* 跳过（Esc / SKIP）走的是这条路，没有上面的 1700ms 前摇，这里兜 900ms；
-       正常揭幕时前面已经 stop 过，这一句会被幂等忽略。 */
+    /* 正常揭幕时前面已经 stop 过，这里兜底 900ms。 */
     bgm.stop(900)
     view.dispose()
     if (ui.traceTimer) { clearInterval(ui.traceTimer); ui.traceTimer = null }
@@ -674,27 +667,8 @@ import { createVoice } from './voice.js'
     }, ms(900))
   }
 
-  function requestSkip() {
-    if (skipped || finished) return
-    skipped = true
-    releaseAll()
-    finish()
-  }
-
-  function skipClick(e) { e.stopPropagation(); requestSkip() }
-  function skipKey(e) { if (e.key === 'Escape') requestSkip() }
   function removeSkipHandlers() {
-    ui.skip?.removeEventListener('click', skipClick); document.removeEventListener('keydown', skipKey)
-    ui.motion?.removeEventListener('click', motionClick)
     systemMotion?.removeEventListener?.('change', motionPreference)
-  }
-
-  if (C.allowSkip && ui.skip) {
-    ui.skip.hidden = false
-    ui.skip.addEventListener('click', skipClick)
-    document.addEventListener('keydown', skipKey)
-  } else if (ui.skip) {
-    ui.skip.hidden = true
   }
 
   /* 对外 API：settings 面板里的"立即预览"按钮和重播都走它 */
@@ -704,7 +678,6 @@ import { createVoice } from './voice.js'
     speakName: function (n) { return voice.speakName(n) },
     get voice() { return voice.current() },
     replay: injectSelf,
-    skip: requestSkip,
     finish: finish,
     config: C
   }

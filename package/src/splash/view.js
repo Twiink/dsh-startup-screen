@@ -76,7 +76,6 @@ export function createView(C, F, STEPS, factText) {
   ui.btnZh = q('.dsu-btn-zh')
   ui.btnEn = q('.dsu-btn-en')
   ui.hint = q('.dsu-hint')
-  ui.skip = q('.dsu-skip')
   ui.foot = q('.dsu-foot')
   ui.footText = q('.dsu-foot span')
   ui.subZh = q('.dsu-sub-zh')
@@ -107,8 +106,6 @@ export function createView(C, F, STEPS, factText) {
   ui.w4.textContent = formatCopy(C.welcomeTemplate, C, F)
   /* 身份行支持模板；只写 textContent，不将自定义文案解释成 HTML。 */
   ui.idline.textContent = formatCopy(C.identityLine, C, F)
-  ui.motion = q('.dsu-motion')
-  ui.skip.textContent = C.skipLabel
   ui.action.hidden = true
   ui.brand.hidden = !C.show.brand
   ui.idline.hidden = !C.show.id

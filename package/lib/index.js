@@ -192,10 +192,9 @@ var PRESENTATION = {
   nameLabel: "身份名称",
   idLabel: "身份编号",
   levelLabel: "权限等级",
-  skipLabel: "跳过动画 ▸",
   actionHint: "按 Enter / Space，或点击按钮继续",
   otpLabel: "接入授权码",
-  otpHint: "通过验证后继续第 3 步；跳过动画不会跳过验证",
+  otpHint: "通过验证后继续第 3 步",
   otpButton: "验证并继续",
   recoveryLabel: "使用恢复码"
 };
@@ -206,7 +205,7 @@ var bool = (value) => value === true || value === "true" || value === 1 || value
 function normalizePresentation(input = {}) {
   const src = object(input), out = {};
   for (const [key, fallback] of Object.entries(PRESENTATION)) out[key] = text(src[key], fallback);
-  for (const key of ["skipLabel", "otpLabel", "otpButton", "recoveryLabel"]) if (!out[key].trim()) out[key] = PRESENTATION[key];
+  for (const key of ["otpLabel", "otpButton", "recoveryLabel"]) if (!out[key].trim()) out[key] = PRESENTATION[key];
   const show = object(src.show);
   out.show = Object.fromEntries(Object.entries(DISPLAY).map(([key, fallback]) => [key, show[key] == null ? fallback : bool(show[key])]));
   out.steps = STEP_COPY.map((step, index) => {
@@ -232,11 +231,8 @@ var DEFAULTS = {
   // always | session | daily
   theme: "dark",
   // light | dark；默认使用蓝色粒子档案设计
-  reducedMotion: false,
-  // 同时尊重系统的减少动态效果偏好
   speed: 1,
   requireInteraction: true,
-  allowSkip: true,
   sound: true,
   // 界面音效（WebAudio 合成，无音频文件）
   soundVolume: 0.5,
@@ -313,7 +309,7 @@ var ENUMS = {
   sfx: ["audio", "synth"],
   voiceSource: ["asset", "tts"]
 };
-var BOOL_KEYS = ["enabled", "requireInteraction", "allowSkip", "sound", "voice", "voiceCue", "bgm", "bgmDuck", "reducedMotion"];
+var BOOL_KEYS = ["enabled", "requireInteraction", "sound", "voice", "voiceCue", "bgm", "bgmDuck"];
 var RANGES = {
   speed: [0.35, 3],
   soundVolume: [0, 1],

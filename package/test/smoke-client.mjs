@@ -58,7 +58,7 @@ const windowStub = {
 /* ── fetch stub ──────────────────────────────────────────────────────────── */
 const CFG = {
   enabled: true, mode: 'session', theme: 'light', speed: 1,
-  requireInteraction: true, allowSkip: true, sound: true, soundVolume: 0.5,
+  requireInteraction: true, sound: true, soundVolume: 0.5,
   voice: true, voiceLang: 'en', voiceName: '', voiceRate: 1, voicePitch: 1, voiceVolume: 0.9,
   identity: 'JOYCE MOORE', identityId: '0087', accessLevel: '3',
   brand1: 'DEEPSEEK', brand2: 'SYNTHESIZE INTELLIGENCE', brand3a: 'HARNESS', brand3b: 'OS',

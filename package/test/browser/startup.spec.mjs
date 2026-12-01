@@ -30,27 +30,30 @@ async function recover(page, code) {
 }
 test.beforeEach(async ({ request }) => { await request.post('/__test/reset', { data: {} }) })
 
-test('off by default, particles run and Escape releases the host cleanly', async ({ page }) => {
+test('off by default, particles run and Escape cannot skip playback', async ({ page }) => {
   const errors = []; page.on('pageerror', (error) => errors.push(error.message))
   await page.goto('/')
   await ready(page)
   await expect(page.locator('.dsu-particles')).toBeVisible()
   await page.keyboard.press('Escape')
-  await expect(page.locator('#dsh-startup-root')).toHaveCount(0)
+  await expect(page.locator('#dsh-startup-root')).toHaveCount(1)
+  await expect(page.locator('#dsh-startup-root')).toHaveAttribute('data-stage', '0')
+  await expect(page.getByRole('button', { name: /跳过动画/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '减少动态效果', exact: true })).toHaveCount(0)
   await expect(dialog(page)).toHaveCount(0)
-  await expect(page.locator('#app-button')).toBeEnabled()
-  expect(await page.locator('#root').evaluate((el) => el.inert)).toBe(false)
+  expect(await page.locator('#root').evaluate((el) => el.inert)).toBe(true)
   expect(errors).toEqual([])
 })
 
-test('Enter/Space/skip/public finish do not release an unverified gate', async ({ page, request }) => {
+test('Enter/Space/Escape/public finish do not release an unverified gate', async ({ page, request }) => {
   const binding = await enroll(request)
   await page.goto('/')
   await ready(page)
   await page.keyboard.press('Escape')
+  await expect(page.locator('#dsh-startup-root')).toHaveAttribute('data-stage', '0')
+  await expect(dialog(page)).toHaveCount(0)
+  await page.getByRole('button', { name: /授予访问权限/ }).click()
   await expect(dialog(page)).toBeVisible()
-  await page.keyboard.press('Space')
-  await page.keyboard.press('Enter')
   await page.evaluate(() => { void window.__DSH_STARTUP_API__.finish() })
   await expect(dialog(page)).toBeVisible()
   await expect(page.locator('#dsh-startup-root')).toHaveCount(1)
@@ -106,12 +109,17 @@ test('status network failure stays closed and reconnect is usable', async ({ pag
   await page.goto('/')
   await ready(page)
   await page.keyboard.press('Escape')
+  await expect(page.locator('#dsh-startup-root')).toHaveAttribute('data-stage', '0')
+  await expect(dialog(page)).toHaveCount(0)
+  await page.getByRole('button', { name: /授予访问权限/ }).click()
+  await expect(page.locator('#dsh-startup-root')).toHaveAttribute('data-stage', '2')
   await expect(dialog(page)).toBeVisible()
   await expect(page.getByRole('button', { name: '重新连接' })).toBeVisible()
   await page.unroute('**/dsh-startup/auth/status')
   await page.getByRole('button', { name: '重新连接' }).click()
   await recover(page, binding.codes[0])
-  await expect(page.locator('#dsh-startup-root')).toHaveCount(0)
+  await expect(dialog(page)).not.toBeVisible()
+  await expect(page.locator('#dsh-startup-root')).toHaveCount(0, { timeout: 15_000 })
 })
 
 test('real React settings complete binding only after backup acknowledgement', async ({ page, request }) => {
@@ -142,8 +150,8 @@ test('both themes and reduced motion render, including a narrow OTP form', async
     await expect(page.locator('.dsu-sub-en')).toHaveText('ACCESS PERMISSION REQUIRED')
     await expect.poll(() => page.locator('.dsu-action').evaluate((el) => getComputedStyle(el).opacity)).toBe('1')
     await page.screenshot({ path: path.join(output, theme + '.png'), animations: 'disabled' })
-    await page.keyboard.press('Escape')
-    await expect(page.locator('#dsh-startup-root')).toHaveCount(0)
+    await page.getByRole('button', { name: /授予访问权限/ }).click()
+    await expect(page.locator('#dsh-startup-root')).toHaveAttribute('data-stage', '2')
   }
   await request.post('/__test/reset', { data: { enabled: false, theme: 'dark' } })
   await enroll(request)
@@ -250,8 +258,9 @@ test('offline preview starts the animation and verifies only in step two, includ
   })
   await page.goto(pathToFileURL(local).href)
   await ready(page)
-  await page.getByRole('button', { name: '跳过动画', exact: true }).click()
-  await expect(page.locator('#dsh-startup-root')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /跳过动画/ })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#dsh-startup-root')).toHaveAttribute('data-stage', '0')
   await page.getByLabel('模拟接入授权码（演示码 000000）').check()
   await page.locator('#preview-speed').selectOption('3')
   await page.evaluate(() => { window.__previousStartupAPI = window.__DSH_STARTUP_API__ })
@@ -298,7 +307,7 @@ test('offline preview starts the animation and verifies only in step two, includ
   expect(errors).toEqual([])
 })
 
-for (const previous of ['disabled', 'skipped']) {
+for (const previous of ['disabled', 'running']) {
   test(`replaying an unverified ${previous} animation starts first and preserves the new run after step-two verification`, async ({ page, request }) => {
     test.setTimeout(45_000)
     await request.post('/__test/reset', { data: { enabled: previous !== 'disabled', mode: 'always' } })
@@ -306,8 +315,12 @@ for (const previous of ['disabled', 'skipped']) {
     const errors = []; page.on('pageerror', e => errors.push(e.message))
     await page.goto('/')
     await ready(page)
-    if (previous === 'skipped') await page.keyboard.press('Escape')
-    await expect(dialog(page)).toBeVisible()
+    if (previous === 'running') {
+      await page.keyboard.press('Escape')
+      await expect(dialog(page)).toHaveCount(0)
+    } else {
+      await expect(dialog(page)).toBeVisible()
+    }
     await page.evaluate(() => {
       window.__previousStartupAPI = window.__DSH_STARTUP_API__
       window.__DSH_STARTUP_API__.replay()

@@ -226,10 +226,9 @@ var StartupSettings = (() => {
     nameLabel: "身份名称",
     idLabel: "身份编号",
     levelLabel: "权限等级",
-    skipLabel: "跳过动画 ▸",
     actionHint: "按 Enter / Space，或点击按钮继续",
     otpLabel: "接入授权码",
-    otpHint: "通过验证后继续第 3 步；跳过动画不会跳过验证",
+    otpHint: "通过验证后继续第 3 步",
     otpButton: "验证并继续",
     recoveryLabel: "使用恢复码"
   };
@@ -241,7 +240,7 @@ var StartupSettings = (() => {
   function normalizePresentation(input = {}) {
     const src = object(input), out = {};
     for (const [key, fallback] of Object.entries(PRESENTATION)) out[key] = text(src[key], fallback);
-    for (const key of ["skipLabel", "otpLabel", "otpButton", "recoveryLabel"]) if (!out[key].trim()) out[key] = PRESENTATION[key];
+    for (const key of ["otpLabel", "otpButton", "recoveryLabel"]) if (!out[key].trim()) out[key] = PRESENTATION[key];
     const show = object(src.show);
     out.show = Object.fromEntries(Object.entries(DISPLAY).map(([key, fallback]) => [key, show[key] == null ? fallback : bool(show[key])]));
     out.steps = STEP_COPY.map((step, index) => {
@@ -269,11 +268,8 @@ var StartupSettings = (() => {
     // always | session | daily
     theme: "dark",
     // light | dark；默认使用蓝色粒子档案设计
-    reducedMotion: false,
-    // 同时尊重系统的减少动态效果偏好
     speed: 1,
     requireInteraction: true,
-    allowSkip: true,
     sound: true,
     // 界面音效（WebAudio 合成，无音频文件）
     soundVolume: 0.5,
@@ -663,7 +659,6 @@ var StartupSettings = (() => {
           field("nameLabel", "身份名称标签"),
           field("idLabel", "身份编号标签"),
           field("levelLabel", "权限等级标签"),
-          field("skipLabel", "跳过按钮文案"),
           field("actionHint", "交互提示"),
           field("otpLabel", "授权码标签"),
           field("otpButton", "验证按钮文案"),
@@ -854,12 +849,6 @@ var StartupSettings = (() => {
             onChange: (v) => set("requireInteraction", v)
           }),
           h(Check, {
-            label: "允许跳过",
-            hint: "右上角显示跳过按钮，按 Esc 也可跳过动画；启用验证码后仍须完成验证。",
-            checked: draft.allowSkip,
-            onChange: (v) => set("allowSkip", v)
-          }),
-          h(Check, {
             label: "音效",
             hint: "默认关闭；开启后在交互确认时有轻微电子音（浏览器需先有一次用户操作）。",
             checked: draft.sound,
@@ -1013,7 +1002,6 @@ var StartupSettings = (() => {
           "div",
           { className: "__ss_group" },
           h("div", { className: "__ss_groupTitle" }, "视觉"),
-          h(Check, { label: "减少动态效果", hint: "显示完整静态鲸鱼，关闭粒子运动和背景扫描；也会遵循系统的减少动态效果设置。", checked: draft.reducedMotion, onChange: (value) => set("reducedMotion", value) }),
           h(
             Field,
             { label: "主题" },

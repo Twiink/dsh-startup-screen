@@ -4,10 +4,8 @@ export const DEFAULTS = {
   enabled: true,
   mode: 'session',            // always | session | daily
   theme: 'dark',              // light | dark；默认使用蓝色粒子档案设计
-  reducedMotion: false,       // 同时尊重系统的减少动态效果偏好
   speed: 1,
   requireInteraction: true,
-  allowSkip: true,
   sound: true,                // 界面音效（WebAudio 合成，无音频文件）
   soundVolume: 0.5,
   voice: true,                // 女声播报（Web Speech API）

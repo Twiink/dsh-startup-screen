@@ -188,7 +188,7 @@ export function createVoice(C, audio, bgm, isFinished) {
         return a === b ? a : (a + (b ? '  /  ' + b : ''))
       },
       listVoices: function () { return voices.slice() },
-      /** 只有这里才真的掐断语音（跳过 / 揭幕） */
+      /** 只有这里才真的掐断语音（揭幕） */
       stop: function () { try { if (supported) window.speechSynthesis.cancel() } catch (e) {} setMeter(false) }
     }
 

@@ -20,7 +20,7 @@ const ENUMS = {
   sfx: ['audio', 'synth'],
   voiceSource: ['asset', 'tts']
 }
-const BOOL_KEYS = ['enabled', 'requireInteraction', 'allowSkip', 'sound', 'voice', 'voiceCue', 'bgm', 'bgmDuck', 'reducedMotion']
+const BOOL_KEYS = ['enabled', 'requireInteraction', 'sound', 'voice', 'voiceCue', 'bgm', 'bgmDuck']
 /** 数值字段的合法区间（越界即夹取）。 */
 const RANGES = {
   speed: [0.35, 3],

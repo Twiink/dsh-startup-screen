@@ -160,7 +160,7 @@ function run(withSpeech, cfgOverride) {
   const windowStub = {
     __DSH_STARTUP__: {
       enabled: true, mode: 'always', theme: 'light', speed: 1,
-      requireInteraction: true, allowSkip: true,
+      requireInteraction: true,
       identity: 'JOYCE MOORE', identityId: '0087', accessLevel: '3',
       /* 只覆盖测试要变的；语速/音调/留白故意留空，好让断言直接校验 splash.js 出厂默认值 */
       voice: true, voiceLang: 'en', voiceName: '',
@@ -246,7 +246,8 @@ let r = run(true)
 check('初始化不抛异常', r.thrown === null, r.thrown && (r.thrown.message + '\n       ' + String(r.thrown.stack).split('\n')[1]))
 check('摘掉了黑幕 dsu-boot（没摘掉 = 永久黑屏）', !r.root.classList.contains('dsu-boot'), '当前 class = ' + r.root._cls)
 check('暴露了 __DSH_STARTUP_API__', !!(r.windowStub.__DSH_STARTUP_API__ && r.windowStub.__DSH_STARTUP_API__.replay))
-check('API 上有 replay / skip / finish', ['replay', 'skip', 'finish'].every((k) => typeof (r.windowStub.__DSH_STARTUP_API__ || {})[k] === 'function'))
+check('API 上有 replay / finish', ['replay', 'finish'].every((k) => typeof (r.windowStub.__DSH_STARTUP_API__ || {})[k] === 'function'))
+check('API 不再暴露跳过入口', !Object.hasOwn(r.windowStub.__DSH_STARTUP_API__ || {}, 'skip'))
 check('没有 FAILED 兜底标记', r.windowStub.__DSH_STARTUP_FAILED__ !== true)
 
 console.log('\n[2] 生成出来的 markup 完整性')
@@ -254,7 +255,7 @@ for (const cls of [
   'dsu-plate', 'dsu-vignette', 'dsu-black-inner', 'dsu-wash', 'dsu-brand-1', 'dsu-frame',
   'dsu-scanline', 'dsu-corner', 'dsu-slats', 'dsu-voice', 'dsu-meta', 'dsu-status-zh',
   'dsu-sub-en', 'dsu-rule', 'dsu-logo', 'dsu-dots', 'dsu-idline', 'dsu-reticle', 'dsu-hex',
-  'dsu-welcome', 'dsu-w1', 'dsu-btn', 'dsu-card', 'dsu-skip', 'dsu-foot', 'dsu-sub-zh',
+  'dsu-welcome', 'dsu-w1', 'dsu-btn', 'dsu-card', 'dsu-foot', 'dsu-sub-zh',
   'dsu-progress', 'dsu-bloom', 'dsu-streak', 'dsu-flash',
   /* 1.5.0 候选新增层 */
   'dsu-atmo', 'dsu-field', 'dsu-beams', 'dsu-floor', 'dsu-trace', 'dsu-checks',
@@ -318,8 +319,8 @@ api.speak('Access request received.')
 check('连播三句，cancel 一次都没调用（队列顺序播报）', speech.cancelCalls === 0, 'cancel ' + speech.cancelCalls + ' 次')
 check('三句都排进了队列', r.spoken.length === 3, String(r.spoken.length))
 speech.cancelCalls = 0
-api.skip()
-check('按跳过时才真的掐断（cancel 1 次）', speech.cancelCalls === 1, 'cancel ' + speech.cancelCalls + ' 次')
+api.finish()
+check('揭幕时掐断语音（cancel 1 次）', speech.cancelCalls === 1, 'cancel ' + speech.cancelCalls + ' 次')
 
 console.log('\n[8] 终幕用真声欢迎语（来自 Video Project 3 的 line-6）')
 {
@@ -348,7 +349,7 @@ console.log('\n[9] 背景音乐轨（1.2.0 新增 / 1.2.1 改为一开场即播�
   check('TTS 路径：settle 时收闪避', /bgm\.duck\(false\)\s*\n\s*setMeter\(false\)/.test(src))
   check('揭幕时淡出并停掉', /bgm\.stop\(900\)/.test(src))
   check('闪避退到 35%（约 −9 dB）', /base\(\) \* 0\.35/.test(src))
-  check('揭幕/跳过后 duck 不再改音量（finished + stopping 双守卫）', /if \(!started \|\| failed \|\| !el \|\| isFinished\(\) \|\| stopping\) return/.test(src))
+  check('揭幕后 duck 不再改音量（finished + stopping 双守卫）', /if \(!started \|\| failed \|\| !el \|\| isFinished\(\) \|\| stopping\) return/.test(src))
   check('起播失败静默降级（不抛给动画）', /typeof p\.catch === 'function'/.test(src))
 }
 
@@ -375,7 +376,7 @@ console.log('\n[10] 1.2.2 版式与质感修正')
   /* ③ BGM 淡出被 finished 掐断 —— 1.2.1 实机"秒断"的根因 */
   check('淡出斜坡不再被 finished 掐断', /!el \|\| \(stopping && want > 0\)/.test(src))
   check('揭幕从"镜头后撤"起就淡出（1700ms）', /bgm\.stop\(1700\)/.test(src))
-  check('stop() 幂等，跳过路径重复调用不重启淡出', /if \(!started \|\| !el \|\| stopping\) return/.test(src))
+  check('stop() 幂等，重复揭幕不重启淡出', /if \(!started \|\| !el \|\| stopping\) return/.test(src))
 
   /* ④ 质感层 */
   check('底板有拉丝纹理层', /--dsu-brush: url\("data:image\/svg\+xml/.test(cssCode))

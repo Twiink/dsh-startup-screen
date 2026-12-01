@@ -14,8 +14,8 @@ export const PRESENTATION = {
   welcomeMark: 'D E E P S E E K  ·  H A R N E S S',
   identityLine: '· ID CONFIRMED : {id}',
   nameLabel: '身份名称', idLabel: '身份编号', levelLabel: '权限等级',
-  skipLabel: '跳过动画 ▸', actionHint: '按 Enter / Space，或点击按钮继续',
-  otpLabel: '接入授权码', otpHint: '通过验证后继续第 3 步；跳过动画不会跳过验证',
+  actionHint: '按 Enter / Space，或点击按钮继续',
+  otpLabel: '接入授权码', otpHint: '通过验证后继续第 3 步',
   otpButton: '验证并继续', recoveryLabel: '使用恢复码'
 }
 export const DISPLAY = { name: true, id: true, level: true, brand: true, metadata: true, selfCheck: true, english: true, footer: true }
@@ -27,7 +27,7 @@ const bool = value => value === true || value === 'true' || value === 1 || value
 export function normalizePresentation(input = {}) {
   const src = object(input), out = {}
   for (const [key, fallback] of Object.entries(PRESENTATION)) out[key] = text(src[key], fallback)
-  for (const key of ['skipLabel', 'otpLabel', 'otpButton', 'recoveryLabel']) if (!out[key].trim()) out[key] = PRESENTATION[key]
+  for (const key of ['otpLabel', 'otpButton', 'recoveryLabel']) if (!out[key].trim()) out[key] = PRESENTATION[key]
   const show = object(src.show)
   out.show = Object.fromEntries(Object.entries(DISPLAY).map(([key, fallback]) => [key, show[key] == null ? fallback : bool(show[key])]))
   out.steps = STEP_COPY.map((step, index) => {

@@ -66,10 +66,9 @@
     nameLabel: "身份名称",
     idLabel: "身份编号",
     levelLabel: "权限等级",
-    skipLabel: "跳过动画 ▸",
     actionHint: "按 Enter / Space，或点击按钮继续",
     otpLabel: "接入授权码",
-    otpHint: "通过验证后继续第 3 步；跳过动画不会跳过验证",
+    otpHint: "通过验证后继续第 3 步",
     otpButton: "验证并继续",
     recoveryLabel: "使用恢复码"
   };
@@ -80,7 +79,7 @@
   function normalizePresentation(input = {}) {
     const src = object(input), out = {};
     for (const [key, fallback] of Object.entries(PRESENTATION)) out[key] = text(src[key], fallback);
-    for (const key of ["skipLabel", "otpLabel", "otpButton", "recoveryLabel"]) if (!out[key].trim()) out[key] = PRESENTATION[key];
+    for (const key of ["otpLabel", "otpButton", "recoveryLabel"]) if (!out[key].trim()) out[key] = PRESENTATION[key];
     const show = object(src.show);
     out.show = Object.fromEntries(Object.entries(DISPLAY).map(([key, fallback]) => [key, show[key] == null ? fallback : bool(show[key])]));
     out.steps = STEP_COPY.map((step, index) => {
@@ -108,11 +107,8 @@
     // always | session | daily
     theme: "dark",
     // light | dark；默认使用蓝色粒子档案设计
-    reducedMotion: false,
-    // 同时尊重系统的减少动态效果偏好
     speed: 1,
     requireInteraction: true,
-    allowSkip: true,
     sound: true,
     // 界面音效（WebAudio 合成，无音频文件）
     soundVolume: 0.5,
@@ -849,7 +845,7 @@
   var interaction_default = '<div class="dsu-action">\n<div class="dsu-card" hidden>\n</div>\n<button class="dsu-btn" type="button">\n<span class="dsu-btn-zh">\n</span>\n<span class="dsu-btn-en">\n</span>\n</button>\n<div class="dsu-hint">\n</div>\n</div>\n';
 
   // src/splash/templates/chrome.html
-  var chrome_default = '<div class="dsu-frame">\n<i class="dsu-corner dsu-c-tl">\n</i>\n<i class="dsu-corner dsu-c-tr">\n</i>\n<i class="dsu-corner dsu-c-bl">\n</i>\n<i class="dsu-corner dsu-c-br">\n</i>\n<div class="dsu-scanline">\n</div>\n</div>\n<div class="dsu-slats">\n</div>\n<div class="dsu-voice">\n<i>\n</i>\n<i>\n</i>\n<i>\n</i>\n<i>\n</i>\n<i>\n</i>\n</div>\n<div class="dsu-meta">\n<span class="dsu-meta-1">\n</span>\n<span class="dsu-meta-2">\n</span>\n</div>\n<div class="dsu-checks">\n</div>\n<button class="dsu-skip" type="button">跳过动画 ▸</button>\n<button class="dsu-motion" type="button" aria-pressed="false">减少动态效果</button>\n<footer class="dsu-foot">\n<span>\n</span>\n<i>\n</i>\n</footer>\n<div class="dsu-subtitle">\n<span class="dsu-sub-zh">\n</span>\n<span class="dsu-sub-en2">\n</span>\n</div>\n<div class="dsu-progress">\n<i>\n</i>\n</div>\n<div class="dsu-bloom">\n</div>\n<div class="dsu-streak">\n</div>\n<div class="dsu-tear">\n</div>\n<div class="dsu-flash">\n</div>\n';
+  var chrome_default = '<div class="dsu-frame">\n<i class="dsu-corner dsu-c-tl">\n</i>\n<i class="dsu-corner dsu-c-tr">\n</i>\n<i class="dsu-corner dsu-c-bl">\n</i>\n<i class="dsu-corner dsu-c-br">\n</i>\n<div class="dsu-scanline">\n</div>\n</div>\n<div class="dsu-slats">\n</div>\n<div class="dsu-voice">\n<i>\n</i>\n<i>\n</i>\n<i>\n</i>\n<i>\n</i>\n<i>\n</i>\n</div>\n<div class="dsu-meta">\n<span class="dsu-meta-1">\n</span>\n<span class="dsu-meta-2">\n</span>\n</div>\n<div class="dsu-checks">\n</div>\n<footer class="dsu-foot">\n<span>\n</span>\n<i>\n</i>\n</footer>\n<div class="dsu-subtitle">\n<span class="dsu-sub-zh">\n</span>\n<span class="dsu-sub-en2">\n</span>\n</div>\n<div class="dsu-progress">\n<i>\n</i>\n</div>\n<div class="dsu-bloom">\n</div>\n<div class="dsu-streak">\n</div>\n<div class="dsu-tear">\n</div>\n<div class="dsu-flash">\n</div>\n';
 
   // src/splash/view.js
   function createView(C, F, STEPS2, factText) {
@@ -919,7 +915,6 @@
     ui.btnZh = q(".dsu-btn-zh");
     ui.btnEn = q(".dsu-btn-en");
     ui.hint = q(".dsu-hint");
-    ui.skip = q(".dsu-skip");
     ui.foot = q(".dsu-foot");
     ui.footText = q(".dsu-foot span");
     ui.subZh = q(".dsu-sub-zh");
@@ -947,8 +942,6 @@
     ui.w1.textContent = formatCopy(C.welcomeEyebrow, C, F);
     ui.w4.textContent = formatCopy(C.welcomeTemplate, C, F);
     ui.idline.textContent = formatCopy(C.identityLine, C, F);
-    ui.motion = q(".dsu-motion");
-    ui.skip.textContent = C.skipLabel;
     ui.action.hidden = true;
     ui.brand.hidden = !C.show.brand;
     ui.idline.hidden = !C.show.id;
@@ -2058,7 +2051,7 @@
       listVoices: function() {
         return voices.slice();
       },
-      /** 只有这里才真的掐断语音（跳过 / 揭幕） */
+      /** 只有这里才真的掐断语音（揭幕） */
       stop: function() {
         try {
           if (supported) window.speechSynthesis.cancel();
@@ -2219,8 +2212,6 @@
     if (window.__DSH_STARTUP_SKIP__ === true) {
       window.__DSH_STARTUP_API__ = {
         replay: injectSelf,
-        skip: function() {
-        },
         finish: function() {
         },
         config: C
@@ -2238,7 +2229,7 @@
           window.dispatchEvent(new CustomEvent("dsh-startup:done"));
         });
       };
-      window.__DSH_STARTUP_API__ = { replay: injectSelf, skip: revealOnly, finish: revealOnly, config: C };
+      window.__DSH_STARTUP_API__ = { replay: injectSelf, finish: revealOnly, config: C };
       revealOnly();
       return;
     }
@@ -2405,7 +2396,7 @@
     var ui = view.ui;
     root.dataset.stage = "0";
     var systemMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-    var motionOff = C.reducedMotion || !!systemMotion?.matches;
+    var motionOff = !!systemMotion?.matches;
     root.classList.toggle("dsu-reduced-motion", motionOff);
     var q = function(s) {
       return root.querySelector(s);
@@ -2418,8 +2409,6 @@
     function setMotion(value) {
       motionOff = value || !!systemMotion?.matches;
       root.classList.toggle("dsu-reduced-motion", motionOff);
-      ui.motion.setAttribute("aria-pressed", String(motionOff));
-      ui.motion.disabled = !!systemMotion?.matches;
       if (motionOff) {
         particles.stop();
         stopField();
@@ -2434,13 +2423,9 @@
         }
       } else if (!finished) startField();
     }
-    function motionClick() {
-      setMotion(!motionOff);
-    }
     function motionPreference() {
-      setMotion(C.reducedMotion);
+      setMotion(false);
     }
-    ui.motion.addEventListener("click", motionClick);
     systemMotion?.addEventListener?.("change", motionPreference);
     setMotion(motionOff);
     gate.lockPage();
@@ -2549,7 +2534,6 @@
           "系统自检中… 插件 " + factText(F.plugins) + " · 活跃 " + factText(F.activePlugins) + " · 会话 " + factText(F.sessions),
           "SYSTEM SELF-CHECK · " + factText(F.activePlugins) + "/" + factText(F.plugins) + " ACTIVE"
         );
-        if (C.allowSkip) ui.skip.classList.add("dsu-in");
         return wait(700);
       }).then(function() {
         ui.black.style.display = "none";
@@ -2795,31 +2779,8 @@
         }
       }, ms(900));
     }
-    function requestSkip() {
-      if (skipped || finished) return;
-      skipped = true;
-      releaseAll();
-      finish();
-    }
-    function skipClick(e) {
-      e.stopPropagation();
-      requestSkip();
-    }
-    function skipKey(e) {
-      if (e.key === "Escape") requestSkip();
-    }
     function removeSkipHandlers() {
-      ui.skip?.removeEventListener("click", skipClick);
-      document.removeEventListener("keydown", skipKey);
-      ui.motion?.removeEventListener("click", motionClick);
       systemMotion?.removeEventListener?.("change", motionPreference);
-    }
-    if (C.allowSkip && ui.skip) {
-      ui.skip.hidden = false;
-      ui.skip.addEventListener("click", skipClick);
-      document.addEventListener("keydown", skipKey);
-    } else if (ui.skip) {
-      ui.skip.hidden = true;
     }
     window.__DSH_STARTUP_API__ = {
       /* 设置页试听与冒烟测试用：直接念一行 */
@@ -2833,7 +2794,6 @@
         return voice.current();
       },
       replay: injectSelf,
-      skip: requestSkip,
       finish,
       config: C
     };

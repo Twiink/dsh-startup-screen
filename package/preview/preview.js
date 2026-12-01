@@ -22,7 +22,6 @@
     window.__DSH_STARTUP_API__?.replay();
     status.textContent = config.auth.enabled ? "将在第 2 步身份确认中模拟验证，演示码为 000000，不会生成或保存真实凭据。" : "已应用预览参数。";
   });
-  field("preview-skip").addEventListener("click", () => window.__DSH_STARTUP_API__?.skip());
   field("preview-collapse").addEventListener("click", () => {
     const collapsed = field("preview-fields").hidden = !field("preview-fields").hidden;
     field("preview-collapse").textContent = collapsed ? "展开" : "收起";

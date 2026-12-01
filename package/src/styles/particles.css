@@ -2,5 +2,3 @@
 #dsh-startup-root.dsu-verifying .dsu-black { display: none; }
 #dsh-startup-root.dsu-verifying .dsu-plate { opacity: 1; }
 #dsh-startup-root.dsu-verifying .dsu-action { visibility: hidden; }
-#dsh-startup-root .dsu-skip { border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
-#dsh-startup-root .dsu-skip:focus-visible { outline: 2px solid var(--dsu-accent); outline-offset: 4px; }

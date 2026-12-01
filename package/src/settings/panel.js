@@ -184,12 +184,6 @@ export function createPanel(react, API) {
             onChange: (v) => set('requireInteraction', v)
           }),
           h(Check, {
-            label: '允许跳过',
-            hint: '右上角显示跳过按钮，按 Esc 也可跳过动画；启用验证码后仍须完成验证。',
-            checked: draft.allowSkip,
-            onChange: (v) => set('allowSkip', v)
-          }),
-          h(Check, {
             label: '音效',
             hint: '默认关闭；开启后在交互确认时有轻微电子音（浏览器需先有一次用户操作）。',
             checked: draft.sound,
@@ -316,7 +310,6 @@ export function createPanel(react, API) {
         /* 视觉 */
         h('div', { className: '__ss_group' },
           h('div', { className: '__ss_groupTitle' }, '视觉'),
-          h(Check, { label: '减少动态效果', hint: '显示完整静态鲸鱼，关闭粒子运动和背景扫描；也会遵循系统的减少动态效果设置。', checked: draft.reducedMotion, onChange: value => set('reducedMotion', value) }),
           h(Field, { label: '主题' },
             h(Select, {
               value: draft.theme,

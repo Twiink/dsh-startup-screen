@@ -25,7 +25,7 @@ const ctx = {
   },
   effect(fn) { dispose = fn() }
 }
-const baseConfig = { enabled: true, mode: 'session', speed: 3, sound: false, voice: false, bgm: false, requireInteraction: true, allowSkip: true }
+const baseConfig = { enabled: true, mode: 'session', speed: 3, sound: false, voice: false, bgm: false, requireInteraction: true }
 async function reset(config = {}) {
   dispose?.()
   routes.clear()

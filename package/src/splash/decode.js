@@ -66,7 +66,7 @@ export function startDecode(slots) {
   }, DECODE_TICK)
 }
 
-/** 停掉解码并把所有还没锁定的字强制锁成真字（跳过 / 揭幕时必须调） */
+/** 停掉解码并把所有还没锁定的字强制锁成真字（揭幕时必须调） */
 export function stopDecode() {
   if (decodeTimer) { clearInterval(decodeTimer); decodeTimer = null }
   for (var i = 0; i < decodePending.length; i++) {

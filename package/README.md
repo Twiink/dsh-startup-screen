@@ -24,8 +24,8 @@ DeepSeek Harness 启动界面插件：蓝色粒子鲸鱼、完整六步档案流
 恢复码、防重放、失败冷却和换绑。
 
 密钥与恢复码按 profile 隔离，保存在 `DSH_HOME/credentials/dsh-startup-screen/`
-的受保护文件中；普通配置位于 `DSH_HOME/dsh-startup.json`。跳过动画、关闭动画
-和“恢复默认”均不会绕过已启用的解锁。
+的受保护文件中；普通配置位于 `DSH_HOME/dsh-startup.json`。启动界面不提供
+跳转入口，关闭动画和“恢复默认”均不会绕过已启用的解锁。
 
 ## 安装
 
