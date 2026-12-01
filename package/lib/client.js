@@ -660,17 +660,19 @@ var StartupSettings = (() => {
           field("idLabel", "身份编号标签"),
           field("levelLabel", "权限等级标签"),
           field("actionHint", "交互提示"),
-          field("otpLabel", "授权码标签"),
-          field("otpButton", "验证按钮文案"),
-          field("recoveryLabel", "恢复码入口文案"),
-          field("otpHint", "授权码提示")
+          draft.entryMode !== "rainyun" && [
+            field("otpLabel", "授权码标签"),
+            field("otpButton", "验证按钮文案"),
+            field("recoveryLabel", "恢复码入口文案"),
+            field("otpHint", "授权码提示")
+          ]
         )
       );
     };
   }
 
   // src/settings/panel.js
-  function createPanel(react, API) {
+  function createPanel(react, API, startPreview) {
     const AuthPanel = createAuthPanel(react);
     const PresentationControls = createPresentationControls(react);
     const h = react.createElement;
@@ -728,7 +730,7 @@ var StartupSettings = (() => {
           if (!j || j.ok !== true) throw new Error(j && j.error || "save failed");
           window.__DSH_STARTUP__ = Object.assign({}, window.__DSH_STARTUP__ || {}, j.config);
           setDraft(j.config);
-          setNotice("已保存。下次打开 DSH 生效；点「立即预览」可以先看效果。");
+          setNotice(draft.entryMode === "rainyun" ? "已保存。下次通过雨云入口验证时生效。" : "已保存。下次打开 DSH 生效；点「立即预览」可以先看效果。");
         }).catch((e) => setError("保存失败：" + String(e && e.message ? e.message : e))).then(() => setBusy(false));
       }
       function reset() {
@@ -752,6 +754,12 @@ var StartupSettings = (() => {
           api.replay();
           return;
         }
+        if (draft.entryMode === "rainyun") {
+          setBusy(true);
+          setError(null);
+          startPreview().catch(() => setError("无法加载预览，请重试。")).finally(() => setBusy(false));
+          return;
+        }
         window.location.reload();
       }
       var versionLine = h("div", { className: "__ss_version" }, "版本 v" + (version || FALLBACK_VERSION));
@@ -768,6 +776,7 @@ var StartupSettings = (() => {
           ) : null
         );
       }
+      var rainyun = draft.entryMode === "rainyun";
       var modeOptions = [
         ["session", "每个浏览器会话一次"],
         ["daily", "每天一次"],
@@ -782,13 +791,13 @@ var StartupSettings = (() => {
           "div",
           { className: "__ss_group" },
           h("div", { className: "__ss_groupTitle" }, "播放"),
-          h(Check, {
+          rainyun ? h("p", { className: "__ss_hint" }, "首次通过雨云入口时播放。验证后显示已保存的文案与身份资料。") : h(Check, {
             label: "启用启动动画",
             hint: "关闭后直接进主界面，不再显示启动界面。",
             checked: draft.enabled,
             onChange: (v) => set("enabled", v)
           }),
-          h(
+          !rainyun && h(
             Field,
             { label: "播放时机" },
             h(Select, { value: draft.mode, options: modeOptions, onChange: (v) => set("mode", v) })
@@ -819,7 +828,7 @@ var StartupSettings = (() => {
           h("div", { className: "__ss_groupTitle" }, "身份资料"),
           h(Field, {
             label: "身份名称",
-            hint: "显示在第二步身份卡上，并用于欢迎语中的 {name}。"
+            hint: rainyun ? "验证通过后显示，并用于欢迎语中的 {name}。" : "显示在第二步身份卡上，并用于欢迎语中的 {name}。"
           }, h(TextInput, { value: draft.identity, placeholder: "例如：JOYCE MOORE", onChange: (v) => set("identity", v) })),
           h(
             "div",
@@ -842,7 +851,7 @@ var StartupSettings = (() => {
           "div",
           { className: "__ss_group" },
           h("div", { className: "__ss_groupTitle" }, "交互"),
-          h(Check, {
+          !rainyun && h(Check, {
             label: "需要人工确认",
             hint: "第 1、2 步停下来等按钮 / Enter / 空格；关闭则整段自动播放。",
             checked: draft.requireInteraction,
@@ -1082,9 +1091,9 @@ var StartupSettings = (() => {
             "预览会按当前「已保存」的配置重播一次。想先看新配置，先点保存再预览。",
             file ? h("div", { style: { marginTop: "4px", opacity: 0.75 } }, "配置文件：" + file) : null
           ),
-          h("button", { className: "__ss_btn", onClick: preview }, "立即预览")
+          h("button", { className: "__ss_btn", disabled: busy, onClick: preview }, "立即预览")
         ),
-        h(AuthPanel, {}),
+        !rainyun && h(AuthPanel, {}),
         h(
           "div",
           { className: "__ss_actions" },
@@ -1107,7 +1116,7 @@ var StartupSettings = (() => {
   var verification_default = '<dialog id="dsh-startup-auth" aria-labelledby="dsu-auth-title" aria-describedby="dsu-auth-description">\n  <form method="post" action="/dsh-startup/auth/verify" class="dsu-auth-form">\n    <h2 id="dsu-auth-title">验证身份</h2>\n    <p id="dsu-auth-description">输入手机验证器中的六位接入授权码。</p>\n    <div class="dsu-auth-identity" hidden></div>\n    <label for="dsu-auth-code">接入授权码</label>\n    <input id="dsu-auth-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required spellcheck="false" autocapitalize="none" aria-describedby="dsu-auth-message" enterkeyhint="done">\n    <p id="dsu-auth-message" role="status" aria-live="polite"></p>\n    <button type="submit">验证并继续</button>\n    <button type="button" class="dsu-auth-recovery">使用恢复码</button>\n    <button type="button" class="dsu-auth-retry" hidden>重新连接</button>\n  </form>\n</dialog>\n';
 
   // src/auth/gate.js
-  function getGate(config = {}) {
+  function getGate(config = {}, external = null) {
     if (window.__DSH_STARTUP_GATE__) {
       window.__DSH_STARTUP_GATE__.configure(config);
       return window.__DSH_STARTUP_GATE__;
@@ -1115,7 +1124,7 @@ var StartupSettings = (() => {
     let display = { ...DEFAULTS, ...config, ...normalizePresentation(config) };
     const api = createAuthClient(window.__DSH_STARTUP_BASE__ || "/dsh-startup");
     const preview = window.location?.protocol === "file:" && window.__DSH_STARTUP_PREVIEW__ === true;
-    let state = config.auth || { enabled: false };
+    let state = external ? { enabled: true } : config.auth || { enabled: false };
     let unlocked = !state.enabled && !state.error;
     let dialog, form, input, message, submit, recovery, retry;
     let waiting, resolveWaiting, initializing;
@@ -1183,7 +1192,7 @@ var StartupSettings = (() => {
       submit.textContent = display.otpButton;
       const card = dialog.querySelector(".dsu-auth-identity");
       card.textContent = "";
-      const rows = identityRows(display);
+      const rows = external ? [["身份状态", "等待验证"]] : identityRows(display);
       card.hidden = !inline || rows.length === 0;
       if (inline) for (const [label, value] of rows) {
         const row = document.createElement("div"), caption = document.createElement("span"), text2 = document.createElement("b");
@@ -1234,6 +1243,10 @@ var StartupSettings = (() => {
       submit = dialog.querySelector('[type="submit"]');
       recovery = dialog.querySelector(".dsu-auth-recovery");
       retry = dialog.querySelector(".dsu-auth-retry");
+      if (external) {
+        form.action = external.action;
+        recovery.hidden = true;
+      }
       dialog.addEventListener("cancel", (event) => event.preventDefault());
       input.addEventListener("input", () => {
         input.removeAttribute("aria-invalid");
@@ -1275,7 +1288,10 @@ var StartupSettings = (() => {
         submit.disabled = true;
         message.textContent = "正在验证…";
         try {
-          if (preview) {
+          if (external) {
+            await external.verify(input.value);
+            unlocked = true;
+          } else if (preview) {
             if (input.value !== "000000") throw new Error("离线演示请输入 000000。");
             unlocked = true;
           } else {
@@ -1310,6 +1326,7 @@ var StartupSettings = (() => {
       applyCopy();
     }
     function initialize() {
+      if (external) return Promise.resolve(state);
       if (!initializing) initializing = state.enabled || state.error ? refresh().catch(() => state) : Promise.resolve(state);
       return initializing;
     }
@@ -1352,7 +1369,7 @@ var StartupSettings = (() => {
   }
 
   // src/settings/self-boot.js
-  function selfBootEntry(API) {
+  function selfBootEntry(API, { manual = false } = {}) {
     var BOOT_ROUTE = window.__DSH_STARTUP_BASE__ || "/dsh-startup";
     function readFlag(store, key) {
       try {
@@ -1486,6 +1503,7 @@ var StartupSettings = (() => {
       try {
         if (typeof window === "undefined" || typeof document === "undefined") return;
         if (!document.body) return;
+        if (document.querySelector('meta[name="dsh-startup-mode"][content="rainyun"]')) return;
         if (window.__DSH_STARTUP_BOOT__) return;
         if (window.__DSH_STARTUP__) return;
         if (document.getElementById("dsh-startup-root")) return;
@@ -1498,6 +1516,7 @@ var StartupSettings = (() => {
         }).catch(function() {
           return null;
         }).then(function(cfg) {
+          if (cfg?.entryMode === "rainyun") return;
           cfg = cfg || { enabled: false, auth: { enabled: true, error: "无法读取启动验证状态，请重新连接。" } };
           var today = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
           var shown = cfg.enabled === false || cfg.mode === "session" && readFlag("sessionStorage", "dsh-startup-screen:shown") === "1" || cfg.mode === "daily" && readFlag("localStorage", "dsh-startup-screen:day") === today;
@@ -1508,6 +1527,15 @@ var StartupSettings = (() => {
         });
       } catch (e) {
       }
+    }
+    if (manual) {
+      return fetch(BOOT_ROUTE + "/launch", { headers: { Accept: "application/json" }, cache: "no-store", redirect: "error" }).then(async function(response) {
+        const data = await response.json();
+        if (!response.ok || data.ok !== true) throw new Error("无法读取动画配置。");
+        window.__DSH_STARTUP_NO_ANIMATION__ = false;
+        window.__DSH_STARTUP_SKIP__ = false;
+        injectRoot({ ...data.config, facts: data.facts, enabled: true, mode: "always" });
+      });
     }
     selfBoot();
   }
@@ -1523,7 +1551,7 @@ var StartupSettings = (() => {
       link.dataset.pluginCss = "dsh-startup-screen";
       document.head.appendChild(link);
     }
-    const Panel = createPanel(react, API);
+    const Panel = createPanel(react, API, () => selfBootEntry(API, { manual: true }));
     const h = react.createElement;
     const inject = ["slots"];
     function apply(ctx) {

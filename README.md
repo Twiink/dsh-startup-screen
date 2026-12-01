@@ -3,7 +3,8 @@
 [![smoke](https://github.com/QIFANAI/dsh-startup-screen/actions/workflows/test.yml/badge.svg)](https://github.com/QIFANAI/dsh-startup-screen/actions/workflows/test.yml)
 
 DeepSeek Harness 的启动界面插件：**蓝色粒子鲸鱼 → 六步档案流程 → 欢迎终幕**。
-支持 web 与 desktop profile，默认使用深蓝主题，同时保留浅蓝主题。
+主要用于雨云 Web 入口。第 2 步使用雨云现有的手机验证器，验证通过后继续播放并进入
+Harness。默认使用深蓝主题，同时保留浅蓝主题。
 
 | 深蓝 · 粒子鲸鱼 | 浅蓝 · 档案 |
 |---|---|
@@ -12,7 +13,8 @@ DeepSeek Harness 的启动界面插件：**蓝色粒子鲸鱼 → 六步档案�
 ## 功能
 
 - **完整六步流程**：访问许可、身份资料确认、接入序列启动、读取权限、
-  核验通过、欢迎终幕。前两步按 Enter、Space 或按钮继续，后续步骤自动播放。
+  核验通过、欢迎终幕。第一步可按 Enter、Space 或按钮继续。第二步等待验证，
+  后续步骤自动播放。
 - **蓝色粒子鲸鱼**：独立开场由粒子汇聚成蓝色鲸鱼；第三步重新汇聚，第四步转为
   数据轨迹，第五步衔接到核验环，欢迎终幕使用同一套深蓝视觉。
 - **A 方案科幻字体**：站酷庆科黄油体用于中文标题和欢迎语，Orbitron 用于英文
@@ -20,9 +22,9 @@ DeepSeek Harness 的启动界面插件：**蓝色粒子鲸鱼 → 六步档案�
 - **可配置内容**：欢迎语模板、身份名称、身份编号、权限等级、品牌、页脚、
   六步文案和各字段显隐都能在设置中修改。欢迎语支持 `{name}`、`{id}`、
   `{level}`，终幕日志还支持真实会话指纹 `{session}`。
-- **可选启动解锁**：手机验证器 TOTP，默认关闭。启用后在第二步“身份资料确认”
-  输入“接入授权码”，验证成功才继续第 3–6 步；支持一次性恢复码、防重放、
-  失败冷却和当前标签页会话记忆。
+- **雨云接入验证**：在第二步“身份资料确认”输入六位接入授权码。网关签发会话后，
+  在同一页继续第 3–6 步。登录前显示通用身份状态，通过后载入配置和自检信息。
+  同一标签页进入后刷新使用已有会话。动画资源不可用时可使用普通验证表单。
 - **声音与降级**：内置真声台词、界面音效和 BGM；素材缺失或解码失败时自动回落
   到浏览器 TTS、WebAudio 合成音或静音，不中断启动。
 - **系统动态偏好**：遵循系统的 `prefers-reduced-motion`；开启时保留完整鲸鱼标识
@@ -35,16 +37,18 @@ DeepSeek Harness 的启动界面插件：**蓝色粒子鲸鱼 → 六步档案�
 | 步骤 | 默认文案 | 操作 |
 |---|---|---|
 | 1 | 需要访问许可 · `ACCESS PERMISSION REQUIRED` | 按钮、Enter 或 Space |
-| 2 | 身份资料确认 · `IDENTITY VERIFICATION` | 确认身份；启用启动解锁时输入接入授权码 |
+| 2 | 身份资料确认 · `IDENTITY VERIFICATION` | 输入雨云接入授权码，通过后显示身份资料 |
 | 3 | 接入序列启动 · `ACCESS SEQUENCE INITIATED` | 自动 |
 | 4 | 开始读取权限 · `PERMISSION READ STARTED` | 自动 |
 | 5 | 读取完毕 · 核验通过 · `READ COMPLETE · VERIFIED` | 自动 |
 | 6 | 欢迎回来，`{name}` · `WELCOME BACK` | 自动 |
 
-步骤数量、顺序和动作固定；设置只能修改文字和显隐。启动界面不提供跳转入口，
-已启用的启动解锁必须在第二步完成。
+步骤数量、顺序和动作固定。雨云网关保护应用页面、API 和 WebSocket。
 
 ## 安装
+
+雨云部署需要安装 Harness 插件并接入现有网关，见 [雨云部署与验收](docs/rainyun.md)。
+下列安装方式适用于独立的 Web 或桌面插件。
 
 ### 一键安装包
 
@@ -73,7 +77,7 @@ npm --prefix package run build
 打包并安装到目标 profile：
 
 ```bash
-npm --prefix package pack --pack-destination releases
+npm pack ./package --pack-destination releases
 dsh plugin --profile web add ./releases/dsh-startup-screen-1.7.0.tgz
 ```
 
@@ -91,21 +95,23 @@ DeepSeek Harness；安装后重新启动对应应用。插件的运行时依赖�
 
 在 **DSH 设置 → 启动动画** 中配置：
 
-- **播放**：总开关、每次会话/每天/每次打开、速度、人工确认。
+- **播放**：雨云在登录页播放，设置内可手动预览。验证通过后使用配置的速度。
 - **身份资料**：身份名称、身份编号、权限等级。
 - **欢迎与文案**：欢迎语模板、身份标签、品牌、页脚、六步标题、按钮、说明和
   各字段显隐。
 - **视觉**：深蓝或浅蓝主题、强调色、高光色。
 - **语音与音效**：真声素材或系统 TTS、音色、语速、音调、音量、提示音、
   界面音效和 BGM。
-- **启动解锁**：启用、换绑、关闭及重新生成恢复码。
+- **独立启动解锁**：独立部署可选，默认关闭。雨云的授权码由网关管理。
+
+雨云验证前使用通用文案和静音。身份资料、欢迎语、后续步骤文案、视觉和声音设置在
+通过验证后载入。设置里的“立即预览”可查看完整的已保存文案。
 
 普通动画配置保存在 `DSH_HOME/dsh-startup.json`。验证器密钥、恢复码哈希和会话
 凭证按 profile 隔离，保存在 `DSH_HOME/credentials/dsh-startup-screen/` 的受保护
 文件中，不会进入普通配置或公开状态接口。
 
-启动解锁属于启动界面的进入控制，不改变 DSH 自身的 HTTP/WebSocket 登录认证。
-“恢复默认”只恢复动画配置，不解除验证器绑定。
+独立启动解锁控制启动界面的进入。“恢复默认”只恢复动画配置。
 
 ## 源码结构
 
@@ -113,6 +119,7 @@ DeepSeek Harness；安装后重新启动对应应用。插件的运行时依赖�
 package/
 ├─ src/
 │  ├─ host/        注入、配置、自检事实与验证接口
+│  ├─ gateway/     雨云登录页、网关适配与会话交接
 │  ├─ splash/      时间线、HTML 模板、粒子、光场、音频与欢迎终幕
 │  ├─ auth/        第二步授权码表单与会话客户端
 │  ├─ settings/    设置页 React 组件与桌面自举
@@ -126,7 +133,9 @@ package/
 └─ build.mjs       esbuild 构建入口
 docs/
 ├─ development.md  维护与验证说明
+├─ rainyun.md      雨云部署与验收
 └─ screenshots/    README 展示截图
+deploy/rainyun/    现有雨云网关补丁
 installer/         Windows 一键安装、验收与卸载脚本
 scripts/           构建、验证与安装包脚本
 ```

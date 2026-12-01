@@ -3,7 +3,7 @@ import { DEFAULTS } from '../shared/defaults.js'
 import { createControls } from './controls.js'
 import { createVoiceControls } from './voices.js'
 import { createPresentationControls } from './presentation.js'
-export function createPanel(react, API) {
+export function createPanel(react, API, startPreview) {
   const AuthPanel = createAuthPanel(react)
   const PresentationControls = createPresentationControls(react)
   const h = react.createElement
@@ -75,7 +75,9 @@ export function createPanel(react, API) {
             if (!j || j.ok !== true) throw new Error((j && j.error) || 'save failed')
             window.__DSH_STARTUP__ = Object.assign({}, window.__DSH_STARTUP__ || {}, j.config)
             setDraft(j.config)
-            setNotice('已保存。下次打开 DSH 生效；点「立即预览」可以先看效果。')
+            setNotice(draft.entryMode === 'rainyun'
+              ? '已保存。下次通过雨云入口验证时生效。'
+              : '已保存。下次打开 DSH 生效；点「立即预览」可以先看效果。')
           })
           .catch((e) => setError('保存失败：' + String(e && e.message ? e.message : e)))
           .then(() => setBusy(false))
@@ -99,11 +101,18 @@ export function createPanel(react, API) {
           .then(() => setBusy(false))
       }
 
-      /** 用宿主里已经注入好的配置做一次即时预览；没有就退回刷新页面。 */
       function preview() {
         var api = window.__DSH_STARTUP_API__
         if (api && typeof api.replay === 'function') {
           api.replay()
+          return
+        }
+        if (draft.entryMode === 'rainyun') {
+          setBusy(true)
+          setError(null)
+          startPreview()
+            .catch(() => setError('无法加载预览，请重试。'))
+            .finally(() => setBusy(false))
           return
         }
         window.location.reload()
@@ -123,6 +132,7 @@ export function createPanel(react, API) {
         )
       }
 
+      var rainyun = draft.entryMode === 'rainyun'
       var modeOptions = [
         ['session', '每个浏览器会话一次'],
         ['daily', '每天一次'],
@@ -135,13 +145,13 @@ export function createPanel(react, API) {
         /* 开关 */
         h('div', { className: '__ss_group' },
           h('div', { className: '__ss_groupTitle' }, '播放'),
-          h(Check, {
+          rainyun ? h('p', { className: '__ss_hint' }, '首次通过雨云入口时播放。验证后显示已保存的文案与身份资料。') : h(Check, {
             label: '启用启动动画',
             hint: '关闭后直接进主界面，不再显示启动界面。',
             checked: draft.enabled,
             onChange: (v) => set('enabled', v)
           }),
-          h(Field, { label: '播放时机' },
+          !rainyun && h(Field, { label: '播放时机' },
             h(Select, { value: draft.mode, options: modeOptions, onChange: (v) => set('mode', v) })
           ),
           h(Field, { label: '速度倍率', hint: '0.35 慢放 · 1 原速 · 3 快放；参考片时长约 27 秒，默认整套约 16 秒。' },
@@ -162,7 +172,7 @@ export function createPanel(react, API) {
           h('div', { className: '__ss_groupTitle' }, '身份资料'),
           h(Field, {
             label: '身份名称',
-            hint: '显示在第二步身份卡上，并用于欢迎语中的 {name}。'
+            hint: rainyun ? '验证通过后显示，并用于欢迎语中的 {name}。' : '显示在第二步身份卡上，并用于欢迎语中的 {name}。'
           }, h(TextInput, { value: draft.identity, placeholder: '例如：JOYCE MOORE', onChange: (v) => set('identity', v) })),
           h('div', { className: '__ss_two' },
             h(Field, { label: '身份编号', hint: '显示在第二步身份卡上，建议用数字（如 0087）。' },
@@ -177,7 +187,7 @@ export function createPanel(react, API) {
         /* 交互 */
         h('div', { className: '__ss_group' },
           h('div', { className: '__ss_groupTitle' }, '交互'),
-          h(Check, {
+          !rainyun && h(Check, {
             label: '需要人工确认',
             hint: '第 1、2 步停下来等按钮 / Enter / 空格；关闭则整段自动播放。',
             checked: draft.requireInteraction,
@@ -364,10 +374,10 @@ export function createPanel(react, API) {
             '预览会按当前「已保存」的配置重播一次。想先看新配置，先点保存再预览。',
             file ? h('div', { style: { marginTop: '4px', opacity: 0.75 } }, '配置文件：' + file) : null
           ),
-          h('button', { className: '__ss_btn', onClick: preview }, '立即预览')
+          h('button', { className: '__ss_btn', disabled: busy, onClick: preview }, '立即预览')
         ),
 
-        h(AuthPanel, {}),
+        !rainyun && h(AuthPanel, {}),
         h('div', { className: '__ss_actions' },
           h('button', {
             className: '__ss_btn __ss_btnPrimary',

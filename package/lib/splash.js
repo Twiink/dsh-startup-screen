@@ -157,7 +157,7 @@
   };
 
   // src/auth/gate.js
-  function getGate(config = {}) {
+  function getGate(config = {}, external = null) {
     if (window.__DSH_STARTUP_GATE__) {
       window.__DSH_STARTUP_GATE__.configure(config);
       return window.__DSH_STARTUP_GATE__;
@@ -165,7 +165,7 @@
     let display = { ...DEFAULTS, ...config, ...normalizePresentation(config) };
     const api = createAuthClient(window.__DSH_STARTUP_BASE__ || "/dsh-startup");
     const preview = window.location?.protocol === "file:" && window.__DSH_STARTUP_PREVIEW__ === true;
-    let state = config.auth || { enabled: false };
+    let state = external ? { enabled: true } : config.auth || { enabled: false };
     let unlocked = !state.enabled && !state.error;
     let dialog, form, input, message, submit, recovery, retry;
     let waiting, resolveWaiting, initializing;
@@ -233,7 +233,7 @@
       submit.textContent = display.otpButton;
       const card = dialog.querySelector(".dsu-auth-identity");
       card.textContent = "";
-      const rows = identityRows(display);
+      const rows = external ? [["身份状态", "等待验证"]] : identityRows(display);
       card.hidden = !inline || rows.length === 0;
       if (inline) for (const [label, value] of rows) {
         const row = document.createElement("div"), caption = document.createElement("span"), text2 = document.createElement("b");
@@ -284,6 +284,10 @@
       submit = dialog.querySelector('[type="submit"]');
       recovery = dialog.querySelector(".dsu-auth-recovery");
       retry = dialog.querySelector(".dsu-auth-retry");
+      if (external) {
+        form.action = external.action;
+        recovery.hidden = true;
+      }
       dialog.addEventListener("cancel", (event) => event.preventDefault());
       input.addEventListener("input", () => {
         input.removeAttribute("aria-invalid");
@@ -325,7 +329,10 @@
         submit.disabled = true;
         message.textContent = "正在验证…";
         try {
-          if (preview) {
+          if (external) {
+            await external.verify(input.value);
+            unlocked = true;
+          } else if (preview) {
             if (input.value !== "000000") throw new Error("离线演示请输入 000000。");
             unlocked = true;
           } else {
@@ -360,6 +367,7 @@
       applyCopy();
     }
     function initialize() {
+      if (external) return Promise.resolve(state);
       if (!initializing) initializing = state.enabled || state.error ? refresh().catch(() => state) : Promise.resolve(state);
       return initializing;
     }
@@ -857,13 +865,8 @@
       root.className = "dsu-root";
       document.body.appendChild(root);
     }
-    root.classList.toggle("dsu-dark", C.theme === "dark");
     root.setAttribute("lang", "zh-CN");
     root.setAttribute("aria-label", "启动界面");
-    root.style.setProperty("--dsu-speed", String(C.speed));
-    root.style.setProperty("--dsu-accent", C.accent);
-    root.style.setProperty("--dsu-glitch-a", C.glitchA);
-    root.style.setProperty("--dsu-glitch-b", C.glitchB);
     var ui = {};
     var clockTimer = null;
     var html = ambient_default + intro_default + archive_default + welcome_default + interaction_default + chrome_default;
@@ -933,22 +936,7 @@
     ui.beams = q(".dsu-beams");
     ui.floor = q(".dsu-floor");
     ui.checks = q(".dsu-checks");
-    ui.brand1.textContent = C.brand1;
-    ui.brand2.textContent = C.brand2;
-    ui.brand3b.textContent = C.brand3a;
-    ui.brand3s.textContent = C.brand3b;
-    ui.footText.textContent = C.footer;
-    ui.w2.textContent = C.welcomeBox;
-    ui.w1.textContent = formatCopy(C.welcomeEyebrow, C, F);
-    ui.w4.textContent = formatCopy(C.welcomeTemplate, C, F);
-    ui.idline.textContent = formatCopy(C.identityLine, C, F);
     ui.action.hidden = true;
-    ui.brand.hidden = !C.show.brand;
-    ui.idline.hidden = !C.show.id;
-    ui.fact1.hidden = ui.fact2.hidden = ui.meta.hidden = !C.show.metadata;
-    ui.checks.hidden = !C.show.selfCheck;
-    ui.foot.hidden = !C.show.footer;
-    ui.subEn.hidden = ui.subEn2.hidden = ui.btnEn.hidden = !C.show.english;
     (function blackStage() {
       var inner = ui.blackInner;
       var whale = svgWhale("dsu-whale");
@@ -965,7 +953,8 @@
     })();
     (function welcomeLogo() {
       ui.w3.appendChild(svgWhale());
-      ui.w3.appendChild(el("span", "dsu-w3label", formatCopy(C.welcomeMark, C, F)));
+      ui.welcomeMark = el("span", "dsu-w3label");
+      ui.w3.appendChild(ui.welcomeMark);
     })();
     (function watermark() {
       var boxes = [
@@ -987,15 +976,15 @@
     })();
     (function slatsAndMeta() {
       for (var i = 0; i < STEPS2.length + 1; i++) ui.slats.appendChild(el("i", "dsu-slat"));
-      ui.meta1.textContent = "REV " + factText(F.version) + " · " + factText(F.profile) + " PROFILE";
-      ui.fact1.textContent = "";
+      ui.factModel = el("b");
+      ui.factSandbox = el("b");
+      ui.factBundles = el("b");
       ui.fact1.appendChild(el("span", null, "· MODEL : "));
-      ui.fact1.appendChild(el("b", null, factText(F.model)));
-      ui.fact2.textContent = "";
+      ui.fact1.appendChild(ui.factModel);
       ui.fact2.appendChild(el("span", null, "· SANDBOX : "));
-      ui.fact2.appendChild(el("b", null, factText(F.sandbox)));
+      ui.fact2.appendChild(ui.factSandbox);
       ui.fact2.appendChild(el("span", null, " · BUNDLES : "));
-      ui.fact2.appendChild(el("b", null, factText(F.bundleCount)));
+      ui.fact2.appendChild(ui.factBundles);
       paintClock();
       clockTimer = setInterval(paintClock, 1e3);
     })();
@@ -1020,13 +1009,7 @@
         tick.setAttribute("class", "dsu-trace-tick");
         svg.appendChild(tick);
       }
-      var seed = String(F.hash || "DSHBOOT");
-      var h = 2166136261;
-      for (var k = 0; k < seed.length; k++) {
-        h ^= seed.charCodeAt(k);
-        h = Math.imul(h, 16777619) >>> 0;
-      }
-      var phase = h % 628 / 100;
+      var phase;
       function tracePathAt(now) {
         var drift = now * 34e-5;
         var d = "M0 23";
@@ -1038,7 +1021,6 @@
         return d;
       }
       var path = document.createElementNS(ns, "path");
-      path.setAttribute("d", tracePathAt(0));
       path.setAttribute("class", "dsu-trace-line");
       svg.appendChild(path);
       var cursor = document.createElementNS(ns, "line");
@@ -1050,25 +1032,28 @@
       svg.appendChild(cursor);
       ui.trace.appendChild(svg);
       ui.tracePath = path;
+      ui.updateTrace = function() {
+        var seed = String(F.hash || "DSHBOOT");
+        var hash = 2166136261;
+        for (var i2 = 0; i2 < seed.length; i2++) hash = Math.imul(hash ^ seed.charCodeAt(i2), 16777619) >>> 0;
+        phase = hash % 628 / 100;
+        path.setAttribute("d", tracePathAt(0));
+      };
       ui.traceTimer = setInterval(function() {
         path.setAttribute("d", tracePathAt(Date.now()));
       }, 90);
     })();
     (function checks() {
-      var rows = [
-        ["PROFILE", F.profile],
-        ["BUNDLES", F.bundleCount],
-        ["MODEL", F.model],
-        ["SANDBOX", F.sandbox],
-        ["SESSIONS", F.sessions]
-      ];
+      var rows = { profile: "PROFILE", bundleCount: "BUNDLES", model: "MODEL", sandbox: "SANDBOX", sessions: "SESSIONS" };
       var checksHead = el("div", "dsu-checks-h", "SELF-CHECK / ");
       checksHead.appendChild(el("span", "dsu-live", "LIVE"));
       ui.checks.appendChild(checksHead);
-      for (var i = 0; i < rows.length; i++) {
+      ui.checkValues = {};
+      for (var key in rows) {
         var row = el("div", "dsu-check");
-        row.appendChild(el("span", "dsu-check-k", rows[i][0]));
-        row.appendChild(el("span", "dsu-check-v", factText(rows[i][1])));
+        ui.checkValues[key] = el("span", "dsu-check-v");
+        row.appendChild(el("span", "dsu-check-k", rows[key]));
+        row.appendChild(ui.checkValues[key]);
         row.appendChild(el("i"));
         ui.checks.appendChild(row);
       }
@@ -1149,21 +1134,27 @@
       var gD = document.createElementNS(ns, "g");
       gD.setAttribute("class", "dsu-ret-data");
       var DATA_TICKS = 40;
-      var lit = Math.max(6, Math.min(DATA_TICKS, Number(F.bundleCount) || 12));
+      var ticks = [];
       for (var d = 0; d < DATA_TICKS; d++) {
-        var degD = d / DATA_TICKS * 360 - 90;
-        var radD = degD * Math.PI / 180;
-        var rD0 = 112;
-        var rD1 = d < lit ? 120 : 116;
+        var radD = (d / DATA_TICKS * 360 - 90) * Math.PI / 180;
+        var x = Math.cos(radD), y = Math.sin(radD);
         var lineD = document.createElementNS(ns, "line");
-        lineD.setAttribute("class", "dsu-tick-data" + (d < lit ? " dsu-lit" : ""));
-        lineD.setAttribute("x1", (200 + rD0 * Math.cos(radD)).toFixed(2));
-        lineD.setAttribute("y1", (200 + rD0 * Math.sin(radD)).toFixed(2));
-        lineD.setAttribute("x2", (200 + rD1 * Math.cos(radD)).toFixed(2));
-        lineD.setAttribute("y2", (200 + rD1 * Math.sin(radD)).toFixed(2));
+        lineD.setAttribute("class", "dsu-tick-data");
+        lineD.setAttribute("x1", (200 + 112 * x).toFixed(2));
+        lineD.setAttribute("y1", (200 + 112 * y).toFixed(2));
         lineD.style.animationDelay = Math.round(d * 26) + "ms";
         gD.appendChild(lineD);
+        ticks.push({ line: lineD, x, y });
       }
+      ui.updateReticle = function() {
+        var lit = Math.max(6, Math.min(DATA_TICKS, Number(F.bundleCount) || 12));
+        ticks.forEach(function({ line: line2, x: x2, y: y2 }, i2) {
+          var radius = i2 < lit ? 120 : 116;
+          line2.classList.toggle("dsu-lit", i2 < lit);
+          line2.setAttribute("x2", (200 + radius * x2).toFixed(2));
+          line2.setAttribute("y2", (200 + radius * y2).toFixed(2));
+        });
+      };
       svg.appendChild(gD);
       var comet = document.createElementNS(ns, "circle");
       comet.setAttribute("class", "dsu-ret-comet");
@@ -1190,7 +1181,38 @@
       };
       ui.meta2.textContent = pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
     }
-    return { root, ui, dispose() {
+    function updateContent() {
+      root.classList.toggle("dsu-dark", C.theme === "dark");
+      root.style.setProperty("--dsu-speed", String(C.speed));
+      root.style.setProperty("--dsu-accent", C.accent);
+      root.style.setProperty("--dsu-glitch-a", C.glitchA);
+      root.style.setProperty("--dsu-glitch-b", C.glitchB);
+      ui.brand1.textContent = C.brand1;
+      ui.brand2.textContent = C.brand2;
+      ui.brand3b.textContent = C.brand3a;
+      ui.brand3s.textContent = C.brand3b;
+      ui.footText.textContent = C.footer;
+      ui.w2.textContent = C.welcomeBox;
+      ui.w1.textContent = formatCopy(C.welcomeEyebrow, C, F);
+      ui.welcomeMark.textContent = formatCopy(C.welcomeMark, C, F);
+      ui.w4.textContent = formatCopy(C.welcomeTemplate, C, F);
+      ui.idline.textContent = formatCopy(C.identityLine, C, F);
+      ui.brand.hidden = !C.show.brand;
+      ui.idline.hidden = !C.show.id;
+      ui.fact1.hidden = ui.fact2.hidden = ui.meta.hidden = !C.show.metadata;
+      ui.checks.hidden = !C.show.selfCheck;
+      ui.foot.hidden = !C.show.footer;
+      ui.subEn.hidden = ui.subEn2.hidden = ui.btnEn.hidden = !C.show.english;
+      ui.meta1.textContent = "REV " + factText(F.version) + " · " + factText(F.profile) + " PROFILE";
+      ui.factModel.textContent = factText(F.model);
+      ui.factSandbox.textContent = factText(F.sandbox);
+      ui.factBundles.textContent = factText(F.bundleCount);
+      for (var key in ui.checkValues) ui.checkValues[key].textContent = factText(F[key]);
+      ui.updateTrace();
+      ui.updateReticle();
+    }
+    updateContent();
+    return { root, ui, updateContent, dispose() {
       if (clockTimer) clearInterval(clockTimer);
       if (ui.traceTimer) {
         clearInterval(ui.traceTimer);
@@ -2125,14 +2147,13 @@
   }
 
   // src/splash/entry.js
-  (function() {
-    "use strict";
+  function startSplash({ verification = null, onComplete = null, onFailure = null, config } = {}) {
     if (window.__DSH_STARTUP_LOADED__) return;
     window.__DSH_STARTUP_LOADED__ = true;
     var ROOT_ID = "dsh-startup-root";
     var retired = false;
-    function cfg() {
-      var raw = window.__DSH_STARTUP__ && typeof window.__DSH_STARTUP__ === "object" ? window.__DSH_STARTUP__ : {};
+    function cfg(raw) {
+      if (!raw || typeof raw !== "object") raw = {};
       var out = {};
       for (var k in DEFAULTS) if (Object.prototype.hasOwnProperty.call(DEFAULTS, k)) out[k] = DEFAULTS[k];
       for (var k2 in raw) {
@@ -2141,21 +2162,21 @@
         }
       }
       out.speed = Math.min(3, Math.max(0.35, Number(out.speed) || 1));
-      out.identity = String(out.identity || DEFAULTS.identity).slice(0, 64);
+      out.identity = String(verification ? out.identity : out.identity || DEFAULTS.identity).slice(0, 64);
       out.identityId = String(out.identityId ?? "").trim().slice(0, 64);
       if (!out.identityId) out.identityId = out.identity.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
-      if (!out.identityId) out.identityId = "OPERATOR";
+      if (!out.identityId && !verification) out.identityId = "OPERATOR";
       return { ...out, ...normalizePresentation(out) };
     }
-    var C = cfg();
-    var gate = getGate(C);
+    var C = cfg(config ?? window.__DSH_STARTUP__);
+    var gate = getGate(C, verification);
     gate.initialize();
     var F = C.facts && typeof C.facts === "object" ? C.facts : {};
-    var STEPS2 = STEPS.map(function(step, index) {
+    function stepCopy(step, index) {
       var copy = {};
       for (var key in C.steps[index]) copy[key] = formatCopy(C.steps[index][key], C, F);
       return { ...step, ...copy };
-    });
+    }
     function factText(v) {
       return v === null || v === void 0 || v === "" ? "—" : String(v);
     }
@@ -2344,7 +2365,7 @@
     }
     function setStepCount(i, code) {
       root.dataset.stage = String(i);
-      var totalSteps = STEPS2.length + 1;
+      var totalSteps = STEPS.length + 1;
       ui.stepcount.textContent = "[ " + String(i).padStart(2, "0") + " / " + String(totalSteps).padStart(2, "0") + " ] " + code;
     }
     function startHex() {
@@ -2391,7 +2412,7 @@
       ui.hex.classList.remove("dsu-in");
       ui.hex.hidden = true;
     }
-    var view = createView(C, F, STEPS2, factText);
+    var view = createView(C, F, STEPS, factText);
     var root = view.root;
     var ui = view.ui;
     root.dataset.stage = "0";
@@ -2437,11 +2458,12 @@
       return finished;
     });
     voice.attach(q(".dsu-voice"));
-    (function preloadVoices() {
-      if (C.voiceSource === "tts") return;
-      for (var i = 0; i < STEPS2.length; i++) if (STEPS2[i].audio) audio.ensureAsset(STEPS2[i].audio);
+    function preloadVoices() {
+      if (C.voiceSource === "tts" || verification && !C.voice) return;
+      for (var i = 0; i < STEPS.length; i++) if (STEPS[i].audio) audio.ensureAsset(STEPS[i].audio);
       audio.ensureAsset("line-6");
-    })();
+    }
+    preloadVoices();
     bgm.prepare();
     bgm.start();
     var cleanupSound = (function wireSound() {
@@ -2530,7 +2552,8 @@
         setProgress(0.12);
         setStepCount(0, "BOOT");
         setSlats(0);
-        setSubtitle(
+        if (verification) setSubtitle("等待接入验证…", "AWAITING ACCESS VERIFICATION");
+        else setSubtitle(
           "系统自检中… 插件 " + factText(F.plugins) + " · 活跃 " + factText(F.activePlugins) + " · 会话 " + factText(F.sessions),
           "SYSTEM SELF-CHECK · " + factText(F.activePlugins) + "/" + factText(F.plugins) + " ACTIVE"
         );
@@ -2545,6 +2568,10 @@
       }).then(function() {
         return finale();
       }).catch(function(err) {
+        if (onFailure) {
+          onFailure();
+          return;
+        }
         try {
           console.warn("[dsh-startup-screen] 动画异常，直接揭幕：", err);
         } catch (e2) {
@@ -2554,9 +2581,10 @@
     }
     function stepLoop() {
       var chain = Promise.resolve();
-      STEPS2.forEach(function(step, i) {
+      STEPS.forEach(function(baseStep, i) {
         chain = chain.then(function() {
           if (finished) return;
+          var step = stepCopy(baseStep, i);
           var n = i + 1;
           ui.readout.hidden = !step.hex;
           if (!step.assembleLogo) {
@@ -2608,11 +2636,23 @@
             var target = Math.max(ms(step.hold), (spoken || 0) + ms(240));
             return wait(Math.max(0, target - (spoken || 0)));
           }
+          if (step.action === "confirm" && verification) {
+            return wait(520).then(function() {
+              return gate.ensure({ identityStage: true });
+            }).then(function() {
+              ui.caret.classList.remove("dsu-on");
+              return showVerifiedIdentity();
+            }).then(function() {
+              return spoke;
+            });
+          }
           if (step.action === "grant" || step.action === "confirm") {
             showAction(step);
-            return wait(520).then(function() {
-              return step.action === "confirm" && !gate.isUnlocked() ? gate.ensure({ identityStage: true }) : waitAction();
-            }).then(function() {
+            var reveal = wait(520);
+            var action = step.action === "confirm" && !gate.isUnlocked() ? reveal.then(function() {
+              return gate.isUnlocked() ? waitAction() : gate.ensure({ identityStage: true });
+            }) : waitAction();
+            return Promise.all([reveal, action]).then(function() {
               hideAction();
               audio.confirm();
               ui.caret.classList.remove("dsu-on");
@@ -2641,20 +2681,43 @@
       ui.btnEn.textContent = step.btnEn;
       ui.action.hidden = false;
       ui.card.hidden = step.action !== "confirm";
-      if (step.action === "confirm") {
-        ui.card.innerHTML = "";
-        var rows = identityRows(C);
-        ui.card.hidden = rows.length === 0;
-        rows.forEach(function(r) {
-          var row = el("div", "dsu-card-row");
-          row.appendChild(el("span", null, r[0]));
-          row.appendChild(el("b", r[2] === "name" ? "dsu-zhname" : null, r[1]));
-          ui.card.appendChild(row);
-        });
-      }
+      if (step.action === "confirm") showIdentityRows();
       ui.hint.textContent = C.actionHint;
       ui.action.classList.add("dsu-in");
       ui.btn.classList.add("dsu-pulse");
+    }
+    function showIdentityRows() {
+      ui.card.textContent = "";
+      var rows = identityRows(C);
+      ui.card.hidden = rows.length === 0;
+      rows.forEach(function(r) {
+        var row = el("div", "dsu-card-row");
+        row.appendChild(el("span", null, r[0]));
+        row.appendChild(el("b", r[2] === "name" ? "dsu-zhname" : null, r[1]));
+        ui.card.appendChild(row);
+      });
+    }
+    function showVerifiedIdentity() {
+      var presentation = verification.getPresentation();
+      if (!presentation) return;
+      Object.assign(C, cfg(presentation.config));
+      Object.assign(F, presentation.facts);
+      view.updateContent();
+      voice.load();
+      audio.confirm();
+      preloadVoices();
+      bgm.prepare();
+      bgm.start();
+      var step = stepCopy(STEPS[1], 1);
+      ui.statusZh.textContent = step.zh;
+      ui.subEn.textContent = step.en;
+      setSubtitle(step.log, step.logEn);
+      showIdentityRows();
+      if (ui.card.hidden) return;
+      ui.action.hidden = false;
+      ui.action.classList.add("dsu-in");
+      ui.btn.hidden = ui.hint.hidden = true;
+      return wait(1500).then(hideAction);
     }
     function hideAction() {
       ui.action.classList.remove("dsu-in");
@@ -2773,6 +2836,7 @@
       root.classList.add("dsu-gone");
       setTimeout(function() {
         if (root && root.parentNode) root.parentNode.removeChild(root);
+        if (onComplete) onComplete();
         try {
           window.dispatchEvent(new CustomEvent("dsh-startup:done"));
         } catch (err) {
@@ -2782,7 +2846,7 @@
     function removeSkipHandlers() {
       systemMotion?.removeEventListener?.("change", motionPreference);
     }
-    window.__DSH_STARTUP_API__ = {
+    if (!verification) window.__DSH_STARTUP_API__ = {
       /* 设置页试听与冒烟测试用：直接念一行 */
       speak: function(en, zh) {
         voice.say(en, zh);
@@ -2809,5 +2873,8 @@
     } else {
       run();
     }
-  })();
+  }
+
+  // src/splash/launch.js
+  startSplash();
 })();

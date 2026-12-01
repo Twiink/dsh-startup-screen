@@ -30,4 +30,4 @@ jobs:
         if: runner.os == 'Linux'
         run: npm --prefix package run test:browser
       - name: package contents
-        run: npm --prefix package pack --dry-run
+        run: npm pack ./package --dry-run

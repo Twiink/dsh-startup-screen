@@ -5,6 +5,7 @@ import path from 'node:path'
 import os from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
+import { createRainyunFixture, tabScript } from './rainyun-fixture.mjs'
 
 const home = await fs.mkdtemp(path.join(os.tmpdir(), 'startup-browser-fixture-'))
 process.env.DSH_HOME = home
@@ -13,7 +14,7 @@ let clock = Date.now()
 Date.now = () => clock
 const { apply } = await import('../lib/index.js')
 const routes = new Map()
-let tap, dispose
+let tap, dispose, rainyun
 const ctx = {
   webServer: {
     register(route) { routes.set(route.path, route); return () => routes.delete(route.path) },
@@ -26,9 +27,12 @@ const ctx = {
   effect(fn) { dispose = fn() }
 }
 const baseConfig = { enabled: true, mode: 'session', speed: 3, sound: false, voice: false, bgm: false, requireInteraction: true }
-async function reset(config = {}) {
+async function reset({ rainyunMode, ...config } = {}) {
   dispose?.()
   routes.clear()
+  rainyun = rainyunMode ? createRainyunFixture() : undefined
+  if (rainyun) process.env.DSH_STARTUP_MODE = 'rainyun'
+  else delete process.env.DSH_STARTUP_MODE
   await fs.rm(path.join(home, 'credentials'), { recursive: true, force: true })
   await fs.writeFile(path.join(home, 'dsh-startup.json'), JSON.stringify({ ...baseConfig, ...config }))
   apply(ctx)
@@ -48,11 +52,15 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === '/__test/tick') { clock += 30_000; res.end(JSON.stringify({ now: clock })); return }
     if (url.pathname === '/__test/now') { res.end(JSON.stringify({ now: clock })); return }
+    if (rainyun && await rainyun.handle(req, res, url)) return
+    if (url.pathname === '/__test/tab.js' && rainyun) { res.setHeader('Content-Type', 'application/javascript'); res.end(tabScript); return }
     if (url.pathname === '/__test/settings.js') { res.setHeader('Content-Type', 'application/javascript'); res.end(settingsBundle.outputFiles[0].text); return }
+    if (url.pathname === '/api/sessions' && rainyun) { res.setHeader('Content-Type', 'application/json'); res.end('[]'); return }
     if (url.pathname === '/' || url.pathname === '/prefix/') {
       const settings = url.searchParams.has('settings') ? '<script src="/__test/settings.js"></script><script src="/dsh-startup/client.js"></script>' : ''
       res.setHeader('Content-Type', 'text/html; charset=utf-8')
-      res.end(tap('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><main id="root"><h1>DeepSeek Harness 测试宿主</h1><button id="app-button">应用按钮</button></main>' + settings + '</body></html>'))
+      const guard = rainyun ? '<script defer src="/__test/tab.js"></script>' : ''
+      res.end(tap('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' + guard + '</head><body><main id="root"><h1>DeepSeek Harness 测试宿主</h1><button id="app-button">应用按钮</button></main>' + settings + '</body></html>'))
       return
     }
     const pathname = url.pathname.replace(/^\/prefix\//, '/')
@@ -64,6 +72,7 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(404); res.end()
   } catch { res.writeHead(500); res.end('fixture error') }
 })
+server.on('upgrade', (req, socket) => { if (rainyun) rainyun.upgrade(req, socket); else socket.destroy() })
 server.listen(41237, '127.0.0.1')
 async function stop() { server.closeAllConnections(); await new Promise((resolve) => server.close(resolve)); dispose?.(); await fs.rm(home, { recursive: true, force: true }); process.exit(0) }
 process.on('SIGTERM', stop)

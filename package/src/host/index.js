@@ -3,6 +3,7 @@ import { DEFAULTS } from '../shared/defaults.js'
 import { mergePresentation } from '../shared/presentation.js'
 import { DSH_HOME, CONFIG_FILE, readConfig, writeConfig } from './config.js'
 import { factsCache, collectFacts } from './facts.js'
+import { PRESENTATION_PATH } from '../gateway/contract.js'
 /* ============================================================================
  * dsh-startup-screen — Host 半侧
  * ----------------------------------------------------------------------------
@@ -124,12 +125,15 @@ function apply(ctx) {
     return
   }
 
+  const rainyun = process.env.DSH_STARTUP_MODE === 'rainyun'
   let profile = 'default'
   try { profile = ctx.get?.('profileContext')?.name || ctx.profileContext?.name || profile } catch {}
-  const auth = new StartupAuth({ home: DSH_HOME, profile })
+  const auth = rainyun ? null : new StartupAuth({ home: DSH_HOME, profile })
   let authSummary = { supported: true, enabled: true, error: '正在读取解锁设置。' }
-  auth.summary().then((value) => { authSummary = value })
-  const publicConfig = async () => ({ ...readConfig(), auth: authSummary = await auth.summary() })
+  if (auth) auth.summary().then((value) => { authSummary = value })
+  const publicConfig = async (config = readConfig()) => auth
+    ? { ...config, auth: authSummary = await auth.summary() }
+    : { ...config, entryMode: 'rainyun' }
 
   /** 浏览器信任栅栏：自定义路由必须过一遍，否则可被任意网页读写。 */
   function rejected(req, res, strict = false) {
@@ -150,11 +154,11 @@ function apply(ctx) {
     }
   }
 
-  function registerRoute(route) {
+  function registerRoute(route, strict = false) {
     const inner = route && route.handler
     const wrapped = Object.assign({}, route, {
       handler: async (req, res) => {
-        if (rejected(req, res, route.path.startsWith(ROUTE_BASE + '/auth/'))) return
+        if (rejected(req, res, strict)) return
         return inner(req, res)
       }
     })
@@ -217,7 +221,7 @@ function apply(ctx) {
     ['settings.css', 'text/css; charset=utf-8', readSettingsCss]
   ]) disposers.push(registerRoute({ kind: 'exact', path: ROUTE_BASE + '/' + name, handler: (req, res) => sendText(res, type, reader()) }))
 
-  disposers.push(registerRoute({
+  if (auth) disposers.push(registerRoute({
     kind: 'prefix', path: ROUTE_BASE + '/auth/',
     handler: async (req, res) => {
       const action = (req.url || '').split('?')[0].split('/').pop()
@@ -241,7 +245,7 @@ function apply(ctx) {
         sendJson(res, error.status || 500, { ok: false, error: error instanceof AuthError ? error.message : '启动验证服务异常，请重试。', ...(error.retryAfter ? { retryAfter: error.retryAfter } : {}) })
       }
     }
-  }))
+  }, true))
 
   /* 音频素材：从用户提供的音轨里抠出来的音效（选项/确认音）。
      只读、白名单、不含子路径 —— 杜绝目录穿越。素材缺失时浏览器会自动回落到合成音。 */
@@ -291,20 +295,34 @@ function apply(ctx) {
       try {
         if (payload && payload.action === 'reset') {
           const cfgNow = writeConfig(DEFAULTS)
-          sendJson(res, 200, { ok: true, version: PLUGIN_VERSION, config: { ...cfgNow, auth: await auth.summary() }, defaults: DEFAULTS })
+          sendJson(res, 200, { ok: true, version: PLUGIN_VERSION, config: await publicConfig(cfgNow), defaults: DEFAULTS })
           return
         }
         const current = readConfig()
         const patch = payload && typeof payload.patch === 'object' && payload.patch ? payload.patch : payload
         const cfgNow = writeConfig(mergePresentation(current, patch))
-        sendJson(res, 200, { ok: true, version: PLUGIN_VERSION, config: { ...cfgNow, auth: await auth.summary() }, defaults: DEFAULTS })
+        sendJson(res, 200, { ok: true, version: PLUGIN_VERSION, config: await publicConfig(cfgNow), defaults: DEFAULTS })
       } catch (err) {
         sendJson(res, 500, { ok: false, error: String((err && err.message) || err) })
       }
     }
-  }))
+  }, rainyun))
+
+  if (rainyun) disposers.push(registerRoute({
+    kind: 'exact',
+    path: PRESENTATION_PATH,
+    handler(req, res) {
+      if (req.method !== 'GET') { sendJson(res, 405, { ok: false }); return }
+      sendJson(res, 200, { ok: true, config: readConfig(), facts: factsCache.value || {} })
+    }
+  }, true))
 
   disposers.push(webServer.tapIndex((html) => {
+    if (rainyun) {
+      const marker = '<meta name="dsh-startup-mode" content="rainyun">'
+      if (!html || html.includes(marker)) return html
+      return html.includes('</head>') ? html.replace('</head>', marker + '</head>') : marker + html
+    }
     if (!html || html.includes('id="dsh-startup-data"')) return html
     /* 用户配置 + 真实事实。facts 挂在同一个载荷下（浏览器半侧读 C.facts），
        但**不**进用户配置文件：index.js 的 normalize() 只遍历 DEFAULTS 的键，
@@ -328,7 +346,7 @@ function apply(ctx) {
   }))
 
   ctx.effect(() => () => {
-    auth.dispose()
+    auth?.dispose()
     for (const dispose of disposers) {
       try { dispose() } catch (err) { /* noop */ }
     }

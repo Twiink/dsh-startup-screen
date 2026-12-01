@@ -17,13 +17,8 @@ export function createView(C, F, STEPS, factText) {
     root.className = 'dsu-root'
     document.body.appendChild(root)
   }
-  root.classList.toggle('dsu-dark', C.theme === 'dark')
   root.setAttribute('lang', 'zh-CN')
   root.setAttribute('aria-label', '启动界面')
-  root.style.setProperty('--dsu-speed', String(C.speed))
-  root.style.setProperty('--dsu-accent', C.accent)
-  root.style.setProperty('--dsu-glitch-a', C.glitchA)
-  root.style.setProperty('--dsu-glitch-b', C.glitchB)
 
   var ui = {}
   var clockTimer = null
@@ -95,24 +90,7 @@ export function createView(C, F, STEPS, factText) {
   ui.floor = q('.dsu-floor')
   ui.checks = q('.dsu-checks')
 
-  /* 内容填充 */
-  ui.brand1.textContent = C.brand1
-  ui.brand2.textContent = C.brand2
-  ui.brand3b.textContent = C.brand3a
-  ui.brand3s.textContent = C.brand3b
-  ui.footText.textContent = C.footer
-  ui.w2.textContent = C.welcomeBox
-  ui.w1.textContent = formatCopy(C.welcomeEyebrow, C, F)
-  ui.w4.textContent = formatCopy(C.welcomeTemplate, C, F)
-  /* 身份行支持模板；只写 textContent，不将自定义文案解释成 HTML。 */
-  ui.idline.textContent = formatCopy(C.identityLine, C, F)
   ui.action.hidden = true
-  ui.brand.hidden = !C.show.brand
-  ui.idline.hidden = !C.show.id
-  ui.fact1.hidden = ui.fact2.hidden = ui.meta.hidden = !C.show.metadata
-  ui.checks.hidden = !C.show.selfCheck
-  ui.foot.hidden = !C.show.footer
-  ui.subEn.hidden = ui.subEn2.hidden = ui.btnEn.hidden = !C.show.english
 
   ;(function blackStage() {
     var inner = ui.blackInner
@@ -132,7 +110,8 @@ export function createView(C, F, STEPS, factText) {
 
   ;(function welcomeLogo() {
     ui.w3.appendChild(svgWhale())
-    ui.w3.appendChild(el('span', 'dsu-w3label', formatCopy(C.welcomeMark, C, F)))
+    ui.welcomeMark = el('span', 'dsu-w3label')
+    ui.w3.appendChild(ui.welcomeMark)
   })()
 
   ;(function watermark() {
@@ -155,19 +134,15 @@ export function createView(C, F, STEPS, factText) {
   /* 左侧六格阶段柱 + 品牌块下方的小字数据行 + 实时时钟 */
   ;(function slatsAndMeta() {
     for (var i = 0; i < STEPS.length + 1; i++) ui.slats.appendChild(el('i', 'dsu-slat'))
-    /* REV 那行现在显示**真实版本与 profile**，不再写死 "REV 0.1.0 · WEB PROFILE" */
-    ui.meta1.textContent = 'REV ' + factText(F.version) + ' · ' + factText(F.profile) + ' PROFILE'
-    /* 两行真实自检读数：模型 / 沙箱模式 / 插件数 —— 全部来自宿主 ctx，不是装饰 */
-    ui.fact1.textContent = ''
+    ui.factModel = el('b')
+    ui.factSandbox = el('b')
+    ui.factBundles = el('b')
     ui.fact1.appendChild(el('span', null, '· MODEL : '))
-    ui.fact1.appendChild(el('b', null, factText(F.model)))
-    ui.fact2.textContent = ''
+    ui.fact1.appendChild(ui.factModel)
     ui.fact2.appendChild(el('span', null, '· SANDBOX : '))
-    ui.fact2.appendChild(el('b', null, factText(F.sandbox)))
+    ui.fact2.appendChild(ui.factSandbox)
     ui.fact2.appendChild(el('span', null, ' · BUNDLES : '))
-    /* 用 bundle 数（装了哪些包）而不是 plugin entry 数（配置树里的 191 行）：
-       后者是内部条目，标成 "PLUGINS : 191" 会让人误以为装了 191 个用户插件。 */
-    ui.fact2.appendChild(el('b', null, factText(F.bundleCount)))
+    ui.fact2.appendChild(ui.factBundles)
     paintClock()
     clockTimer = setInterval(paintClock, 1000)
   })()
@@ -193,13 +168,7 @@ export function createView(C, F, STEPS, factText) {
       tick.setAttribute('class', 'dsu-trace-tick')
       svg.appendChild(tick)
     }
-    var seed = String(F.hash || 'DSHBOOT')
-    var h = 2166136261
-    for (var k = 0; k < seed.length; k++) {
-      h ^= seed.charCodeAt(k)
-      h = Math.imul(h, 16777619) >>> 0
-    }
-    var phase = (h % 628) / 100
+    var phase
     /* 1.6.0：波形不再是冻结的装饰，按相位缓慢推进。
        90ms 一跳足够顺，且比逐帧重算路径省得多；低频漂移不会抢中央读数。 */
     function tracePathAt(now) {
@@ -214,7 +183,6 @@ export function createView(C, F, STEPS, factText) {
       return d
     }
     var path = document.createElementNS(ns, 'path')
-    path.setAttribute('d', tracePathAt(0))
     path.setAttribute('class', 'dsu-trace-line')
     svg.appendChild(path)
     var cursor = document.createElementNS(ns, 'line')
@@ -224,24 +192,27 @@ export function createView(C, F, STEPS, factText) {
     svg.appendChild(cursor)
     ui.trace.appendChild(svg)
     ui.tracePath = path
+    ui.updateTrace = function () {
+      var seed = String(F.hash || 'DSHBOOT')
+      var hash = 2166136261
+      for (var i = 0; i < seed.length; i++) hash = Math.imul(hash ^ seed.charCodeAt(i), 16777619) >>> 0
+      phase = (hash % 628) / 100
+      path.setAttribute('d', tracePathAt(0))
+    }
     ui.traceTimer = setInterval(function () { path.setAttribute('d', tracePathAt(Date.now())) }, 90)
   })()
 
   ;(function checks() {
-    var rows = [
-      ['PROFILE', F.profile],
-      ['BUNDLES', F.bundleCount],
-      ['MODEL', F.model],
-      ['SANDBOX', F.sandbox],
-      ['SESSIONS', F.sessions]
-    ]
+    var rows = { profile: 'PROFILE', bundleCount: 'BUNDLES', model: 'MODEL', sandbox: 'SANDBOX', sessions: 'SESSIONS' }
     var checksHead = el('div', 'dsu-checks-h', 'SELF-CHECK / ')
     checksHead.appendChild(el('span', 'dsu-live', 'LIVE'))
     ui.checks.appendChild(checksHead)
-    for (var i = 0; i < rows.length; i++) {
+    ui.checkValues = {}
+    for (var key in rows) {
       var row = el('div', 'dsu-check')
-      row.appendChild(el('span', 'dsu-check-k', rows[i][0]))
-      row.appendChild(el('span', 'dsu-check-v', factText(rows[i][1])))
+      ui.checkValues[key] = el('span', 'dsu-check-v')
+      row.appendChild(el('span', 'dsu-check-k', rows[key]))
+      row.appendChild(ui.checkValues[key])
       row.appendChild(el('i'))
       ui.checks.appendChild(row)
     }
@@ -327,20 +298,26 @@ export function createView(C, F, STEPS, factText) {
     var gD = document.createElementNS(ns, 'g')
     gD.setAttribute('class', 'dsu-ret-data')
     var DATA_TICKS = 40
-    var lit = Math.max(6, Math.min(DATA_TICKS, Number(F.bundleCount) || 12))
+    var ticks = []
     for (var d = 0; d < DATA_TICKS; d++) {
-      var degD = (d / DATA_TICKS) * 360 - 90
-      var radD = degD * Math.PI / 180
-      var rD0 = 112
-      var rD1 = d < lit ? 120 : 116
+      var radD = ((d / DATA_TICKS) * 360 - 90) * Math.PI / 180
+      var x = Math.cos(radD), y = Math.sin(radD)
       var lineD = document.createElementNS(ns, 'line')
-      lineD.setAttribute('class', 'dsu-tick-data' + (d < lit ? ' dsu-lit' : ''))
-      lineD.setAttribute('x1', (200 + rD0 * Math.cos(radD)).toFixed(2))
-      lineD.setAttribute('y1', (200 + rD0 * Math.sin(radD)).toFixed(2))
-      lineD.setAttribute('x2', (200 + rD1 * Math.cos(radD)).toFixed(2))
-      lineD.setAttribute('y2', (200 + rD1 * Math.sin(radD)).toFixed(2))
+      lineD.setAttribute('class', 'dsu-tick-data')
+      lineD.setAttribute('x1', (200 + 112 * x).toFixed(2))
+      lineD.setAttribute('y1', (200 + 112 * y).toFixed(2))
       lineD.style.animationDelay = Math.round(d * 26) + 'ms'
       gD.appendChild(lineD)
+      ticks.push({ line: lineD, x, y })
+    }
+    ui.updateReticle = function () {
+      var lit = Math.max(6, Math.min(DATA_TICKS, Number(F.bundleCount) || 12))
+      ticks.forEach(function ({ line, x, y }, i) {
+        var radius = i < lit ? 120 : 116
+        line.classList.toggle('dsu-lit', i < lit)
+        line.setAttribute('x2', (200 + radius * x).toFixed(2))
+        line.setAttribute('y2', (200 + radius * y).toFixed(2))
+      })
     }
     svg.appendChild(gD)
 
@@ -378,7 +355,40 @@ export function createView(C, F, STEPS, factText) {
   }
 
 
-  return { root, ui, dispose() {
+  function updateContent() {
+    root.classList.toggle('dsu-dark', C.theme === 'dark')
+    root.style.setProperty('--dsu-speed', String(C.speed))
+    root.style.setProperty('--dsu-accent', C.accent)
+    root.style.setProperty('--dsu-glitch-a', C.glitchA)
+    root.style.setProperty('--dsu-glitch-b', C.glitchB)
+    ui.brand1.textContent = C.brand1
+    ui.brand2.textContent = C.brand2
+    ui.brand3b.textContent = C.brand3a
+    ui.brand3s.textContent = C.brand3b
+    ui.footText.textContent = C.footer
+    ui.w2.textContent = C.welcomeBox
+    ui.w1.textContent = formatCopy(C.welcomeEyebrow, C, F)
+    ui.welcomeMark.textContent = formatCopy(C.welcomeMark, C, F)
+    ui.w4.textContent = formatCopy(C.welcomeTemplate, C, F)
+    ui.idline.textContent = formatCopy(C.identityLine, C, F)
+    ui.brand.hidden = !C.show.brand
+    ui.idline.hidden = !C.show.id
+    ui.fact1.hidden = ui.fact2.hidden = ui.meta.hidden = !C.show.metadata
+    ui.checks.hidden = !C.show.selfCheck
+    ui.foot.hidden = !C.show.footer
+    ui.subEn.hidden = ui.subEn2.hidden = ui.btnEn.hidden = !C.show.english
+
+    ui.meta1.textContent = 'REV ' + factText(F.version) + ' · ' + factText(F.profile) + ' PROFILE'
+    ui.factModel.textContent = factText(F.model)
+    ui.factSandbox.textContent = factText(F.sandbox)
+    ui.factBundles.textContent = factText(F.bundleCount)
+    for (var key in ui.checkValues) ui.checkValues[key].textContent = factText(F[key])
+    ui.updateTrace()
+    ui.updateReticle()
+  }
+
+  updateContent()
+  return { root, ui, updateContent, dispose() {
     if (clockTimer) clearInterval(clockTimer)
     if (ui.traceTimer) { clearInterval(ui.traceTimer); ui.traceTimer = null }
   } }

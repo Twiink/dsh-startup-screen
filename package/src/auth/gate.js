@@ -3,13 +3,13 @@ import { createAuthClient, saveSession } from './client.js'
 import { DEFAULTS } from '../shared/defaults.js'
 import { normalizePresentation, formatCopy, identityRows } from '../shared/presentation.js'
 
-/** The gate outlives animation replays. Only the host can issue an accepted session. */
-export function getGate(config = {}) {
+/** The gate outlives animation replays. Verification comes from the selected server. */
+export function getGate(config = {}, external = null) {
   if (window.__DSH_STARTUP_GATE__) { window.__DSH_STARTUP_GATE__.configure(config); return window.__DSH_STARTUP_GATE__ }
   let display = { ...DEFAULTS, ...config, ...normalizePresentation(config) }
   const api = createAuthClient(window.__DSH_STARTUP_BASE__ || '/dsh-startup')
   const preview = window.location?.protocol === 'file:' && window.__DSH_STARTUP_PREVIEW__ === true
-  let state = config.auth || { enabled: false }
+  let state = external ? { enabled: true } : config.auth || { enabled: false }
   let unlocked = !state.enabled && !state.error
   let dialog, form, input, message, submit, recovery, retry
   let waiting, resolveWaiting, initializing
@@ -63,7 +63,7 @@ export function getGate(config = {}) {
     submit.textContent = display.otpButton
     const card = dialog.querySelector('.dsu-auth-identity')
     card.textContent = ''
-    const rows = identityRows(display)
+    const rows = external ? [['身份状态', '等待验证']] : identityRows(display)
     card.hidden = !inline || rows.length === 0
     if (inline) for (const [label, value] of rows) {
       const row = document.createElement('div'), caption = document.createElement('span'), text = document.createElement('b')
@@ -105,6 +105,10 @@ export function getGate(config = {}) {
     submit = dialog.querySelector('[type="submit"]')
     recovery = dialog.querySelector('.dsu-auth-recovery')
     retry = dialog.querySelector('.dsu-auth-retry')
+    if (external) {
+      form.action = external.action
+      recovery.hidden = true
+    }
     dialog.addEventListener('cancel', (event) => event.preventDefault())
     input.addEventListener('input', () => { input.removeAttribute('aria-invalid'); if (!busy && !cooldown) message.textContent = '' })
     recovery.addEventListener('click', () => {
@@ -132,7 +136,10 @@ export function getGate(config = {}) {
       if (busy || cooldown || !form.reportValidity()) return
       busy = true; submit.disabled = true; message.textContent = '正在验证…'
       try {
-        if (preview) {
+        if (external) {
+          await external.verify(input.value)
+          unlocked = true
+        } else if (preview) {
           if (input.value !== '000000') throw new Error('离线演示请输入 000000。')
           unlocked = true
         } else {
@@ -161,6 +168,7 @@ export function getGate(config = {}) {
     applyCopy()
   }
   function initialize() {
+    if (external) return Promise.resolve(state)
     if (!initializing) initializing = state.enabled || state.error ? refresh().catch(() => state) : Promise.resolve(state)
     return initializing
   }

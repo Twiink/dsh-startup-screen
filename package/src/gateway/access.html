@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>接入验证 · DeepSeek Harness</title>
+  <link rel="stylesheet" href="/__gate/startup/access.css">
+  <link id="startup-splash-style" rel="stylesheet" href="/__gate/startup/splash.css">
+  <script defer src="/__gate/startup/start.js"></script>
+</head>
+<body>
+  <main class="gate-access">
+    <p>DEEPSEEK HARNESS</p>
+    <h1>验证身份</h1>
+    <form method="post" action="/access/verify">
+      <input type="hidden" name="return" value="__STARTUP_RETURN_PATH__">
+      <label for="gate-code">接入授权码</label>
+      <input id="gate-code" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="one-time-code" spellcheck="false" autocapitalize="none" enterkeyhint="go" required>
+      <button type="submit">验证并继续</button>
+    </form>
+  </main>
+</body>
+</html>

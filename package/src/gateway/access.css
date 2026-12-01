@@ -1,0 +1,35 @@
+body {
+  min-height: 100dvh;
+  margin: 0;
+  padding: 1rem;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  background: #0b1428;
+  color: #edf3ff;
+  font: 16px/1.6 system-ui, sans-serif;
+  color-scheme: dark;
+}
+.gate-access {
+  box-sizing: border-box;
+  width: min(100%, 27rem);
+  padding: 1.75rem;
+  border: 1px solid #4566b8;
+  background: #111e38;
+}
+.gate-access p { margin: 0; color: #a8bee8; font-size: .8rem; letter-spacing: .13em; }
+.gate-access h1 { margin: .4rem 0 1.1rem; font-size: 1.5rem; }
+.gate-access form { display: grid; gap: .65rem; }
+.gate-access input[type="text"], .gate-access button {
+  min-height: 3rem;
+  min-width: 0;
+  padding: .45rem .7rem;
+  border: 1px solid #688be2;
+  border-radius: 0;
+  background: #0b1428;
+  color: inherit;
+  font: inherit;
+}
+.gate-access input[type="text"] { font: 1.35rem ui-monospace, monospace; letter-spacing: .28em; }
+.gate-access button { background: #304fb5; cursor: pointer; }
+.gate-access :focus-visible { outline: 2px solid #a7c2ff; outline-offset: 3px; }

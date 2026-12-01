@@ -8,6 +8,7 @@
 | 目录 | 职责 |
 |---|---|
 | `src/host` | 宿主注入、配置、自检事实、TOTP 与受保护凭据 |
+| `src/gateway` | 雨云登录 HTML、静态资源、验证客户端和网关适配 |
 | `src/splash` | HTML 模板、六步时间线、粒子、光场、音频与欢迎终幕 |
 | `src/auth` | 第二步授权码表单及浏览器会话客户端 |
 | `src/settings` | 使用宿主 React 的设置组件与桌面自举 |
@@ -22,7 +23,7 @@ npm --prefix package ci
 npm --prefix package test
 npm --prefix package run test:browser
 npm --prefix package run build
-npm --prefix package pack --pack-destination releases
+npm pack ./package --pack-destination releases
 ```
 
 `npm test` 会先构建，再运行 4 套冒烟测试和 Node 单元测试。浏览器回归使用临时
@@ -61,7 +62,18 @@ Desktop 和离线预览均无需外部字体请求。字体来源、SHA-256、�
 窗口尺寸变化和结束均释放旧渲染任务。视觉改动需要核对深蓝、浅蓝、窄屏和
 长文案布局；系统动态偏好要求减少运动时仍需保留完整静态鲸鱼。
 
-## 启动解锁
+## 雨云入口
+
+`src/gateway/client.js` 与独立插件使用同一份六步运行时。雨云登录页开场为通用
+粒子鲸鱼版，验证前使用通用文案、隐藏资料和真实自检并保持静音。第 2 步通过
+现有网关校验后，运行时从受保护的 `GET /dsh-startup/launch` 载入配置和自检，
+更新身份卡和剩余步骤，再把浏览器交还给 Harness。
+
+Host 启用 `DSH_STARTUP_MODE=rainyun` 后提供设置和手动预览。主页面只标记播放来源，
+由网关负责自动播放和验证。浏览器回归的雨云模式使用合成授权码、模拟会话和单独的
+夹具配置，不调用雨云现网。网关接入、原表单降级和回滚见 [雨云部署说明](rainyun.md)。
+
+## 独立启动解锁
 
 启动解锁默认关闭，界面将验证码称为“接入授权码”，标签可通过 `otpLabel` 自定义，
 验证方式为 TOTP。

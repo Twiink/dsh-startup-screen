@@ -461,6 +461,9 @@ function collectFacts(ctx) {
   return facts;
 }
 
+// src/gateway/contract.js
+var PRESENTATION_PATH = "/dsh-startup/launch";
+
 // src/host/index.js
 import fs3 from "node:fs";
 import path3 from "node:path";
@@ -529,17 +532,18 @@ function apply(ctx) {
     }
     return;
   }
+  const rainyun = process.env.DSH_STARTUP_MODE === "rainyun";
   let profile = "default";
   try {
     profile = ctx.get?.("profileContext")?.name || ctx.profileContext?.name || profile;
   } catch {
   }
-  const auth = new StartupAuth({ home: DSH_HOME, profile });
+  const auth = rainyun ? null : new StartupAuth({ home: DSH_HOME, profile });
   let authSummary = { supported: true, enabled: true, error: "正在读取解锁设置。" };
-  auth.summary().then((value) => {
+  if (auth) auth.summary().then((value) => {
     authSummary = value;
   });
-  const publicConfig = async () => ({ ...readConfig(), auth: authSummary = await auth.summary() });
+  const publicConfig = async (config = readConfig()) => auth ? { ...config, auth: authSummary = await auth.summary() } : { ...config, entryMode: "rainyun" };
   function rejected(req, res, strict = false) {
     try {
       const conn = (typeof ctx.get === "function" ? ctx.get("connection") : void 0) || ctx.connection;
@@ -565,11 +569,11 @@ function apply(ctx) {
       return false;
     }
   }
-  function registerRoute(route) {
+  function registerRoute(route, strict = false) {
     const inner = route && route.handler;
     const wrapped = Object.assign({}, route, {
       handler: async (req, res) => {
-        if (rejected(req, res, route.path.startsWith(ROUTE_BASE + "/auth/"))) return;
+        if (rejected(req, res, strict)) return;
         return inner(req, res);
       }
     });
@@ -625,7 +629,7 @@ function apply(ctx) {
     ["critical.css", "text/css; charset=utf-8", readCriticalCss],
     ["settings.css", "text/css; charset=utf-8", readSettingsCss]
   ]) disposers.push(registerRoute({ kind: "exact", path: ROUTE_BASE + "/" + name2, handler: (req, res) => sendText(res, type, reader()) }));
-  disposers.push(registerRoute({
+  if (auth) disposers.push(registerRoute({
     kind: "prefix",
     path: ROUTE_BASE + "/auth/",
     handler: async (req, res) => {
@@ -655,7 +659,7 @@ function apply(ctx) {
         sendJson(res, error.status || 500, { ok: false, error: error instanceof AuthError ? error.message : "启动验证服务异常，请重试。", ...error.retryAfter ? { retryAfter: error.retryAfter } : {} });
       }
     }
-  }));
+  }, true));
   disposers.push(registerRoute({
     kind: "prefix",
     path: ROUTE_BASE + "/asset",
@@ -707,19 +711,35 @@ function apply(ctx) {
       try {
         if (payload && payload.action === "reset") {
           const cfgNow2 = writeConfig(DEFAULTS);
-          sendJson(res, 200, { ok: true, version: PLUGIN_VERSION, config: { ...cfgNow2, auth: await auth.summary() }, defaults: DEFAULTS });
+          sendJson(res, 200, { ok: true, version: PLUGIN_VERSION, config: await publicConfig(cfgNow2), defaults: DEFAULTS });
           return;
         }
         const current = readConfig();
         const patch = payload && typeof payload.patch === "object" && payload.patch ? payload.patch : payload;
         const cfgNow = writeConfig(mergePresentation(current, patch));
-        sendJson(res, 200, { ok: true, version: PLUGIN_VERSION, config: { ...cfgNow, auth: await auth.summary() }, defaults: DEFAULTS });
+        sendJson(res, 200, { ok: true, version: PLUGIN_VERSION, config: await publicConfig(cfgNow), defaults: DEFAULTS });
       } catch (err) {
         sendJson(res, 500, { ok: false, error: String(err && err.message || err) });
       }
     }
-  }));
+  }, rainyun));
+  if (rainyun) disposers.push(registerRoute({
+    kind: "exact",
+    path: PRESENTATION_PATH,
+    handler(req, res) {
+      if (req.method !== "GET") {
+        sendJson(res, 405, { ok: false });
+        return;
+      }
+      sendJson(res, 200, { ok: true, config: readConfig(), facts: factsCache.value || {} });
+    }
+  }, true));
   disposers.push(webServer.tapIndex((html) => {
+    if (rainyun) {
+      const marker = '<meta name="dsh-startup-mode" content="rainyun">';
+      if (!html || html.includes(marker)) return html;
+      return html.includes("</head>") ? html.replace("</head>", marker + "</head>") : marker + html;
+    }
     if (!html || html.includes('id="dsh-startup-data"')) return html;
     const cfg = { ...readConfig(), auth: authSummary, facts: factsCache.value || { ready: false } };
     const head = '<link id="dsh-startup-critical" rel="stylesheet" href="dsh-startup/critical.css"><link rel="stylesheet" href="dsh-startup/splash.css">';
@@ -733,7 +753,7 @@ function apply(ctx) {
     return out;
   }));
   ctx.effect(() => () => {
-    auth.dispose();
+    auth?.dispose();
     for (const dispose of disposers) {
       try {
         dispose();

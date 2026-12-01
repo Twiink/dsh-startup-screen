@@ -1,7 +1,7 @@
 {
   "name": "dsh-startup-screen",
   "version": "1.7.0",
-  "description": "DeepSeek Harness 启动界面：蓝色粒子鲸鱼与深蓝档案融合，完整保留访问许可、身份资料、接收需求、读取权限、核验通过及欢迎终幕六步。欢迎语和用户资料可配置，支持默认关闭的手机验证器 TOTP。HTML、CSS、JS 按职责拆分，支持 web profile 与 Desktop。",
+  "description": "DeepSeek Harness 六步启动动画，支持雨云网关在第 2 步校验现有接入授权码，身份资料和欢迎语可配置。",
   "keywords": [
     "dsh",
     "dsh-plugin",
@@ -16,6 +16,7 @@
   "exports": {
     ".": "./lib/index.js",
     "./client": "./lib/client.js",
+    "./gateway": "./lib/gateway.js",
     "./package.json": "./package.json"
   },
   "files": [

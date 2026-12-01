@@ -478,9 +478,9 @@ console.log('\n[13] 1.4.0 批次 3：真实自检读数')
   /* 反向断言必须剥注释：注释里会提到旧写法，否则断言会被自己的说明文字绊倒 */
   const srcCode = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
   check('不再写死 "REV 0.1.0 · WEB PROFILE"', !/REV 0\.1\.0 · WEB PROFILE/.test(srcCode))
-  check('MODEL 读数来自 F.model', /'· MODEL : '[\s\S]{0,90}factText\(F\.model\)/.test(src))
-  check('SANDBOX 读数来自 F.sandbox', /'· SANDBOX : '[\s\S]{0,90}factText\(F\.sandbox\)/.test(src))
-  check('BUNDLES 读数来自 F.bundleCount（不是 plugin entry 数）', /' · BUNDLES : '[\s\S]{0,300}factText\(F\.bundleCount\)/.test(src))
+  check('MODEL 读数来自 F.model', /ui\.factModel\.textContent = factText\(F\.model\)/.test(src))
+  check('SANDBOX 读数来自 F.sandbox', /ui\.factSandbox\.textContent = factText\(F\.sandbox\)/.test(src))
+  check('BUNDLES 读数来自 F.bundleCount（不是 plugin entry 数）', /ui\.factBundles\.textContent = factText\(F\.bundleCount\)/.test(src))
   check('自检行用真实的 插件/活跃/会话 数', /'系统自检中… 插件 ' \+ factText\(F\.plugins\)[\s\S]{0,120}factText\(F\.activePlugins\)/.test(src))
   check('终幕说明支持会话指纹模板', /SESSION \{session\}/.test(src) && /session: facts\.hash \|\| '--------'/.test(src))
   check('读数随 idline 一起显隐', /ui\.fact1\.classList\.add\('dsu-in'\)/.test(src) && /ui\.fact1\.classList\.remove\('dsu-in'\)/.test(src))
@@ -516,10 +516,11 @@ console.log('\n[14] 1.5.0 候选：光学档案仪器层')
   check('D3 冲击波只在 dsu-lock 时触发', /\.dsu-reticle\.dsu-lock \.dsu-ping \{ animation: dsu-ping/.test(cssCode))
 
   /* ── E 逻辑：清单 / 瀑布 / 轨迹全部接真实 facts ── */
-  check('E1 自检清单五项接 collectFacts 字段', /\['PROFILE', F\.profile\][\s\S]{0,220}F\.sessions/.test(src))
+  check('E1 自检清单五项接 collectFacts 字段', /profile: 'PROFILE', bundleCount: 'BUNDLES', model: 'MODEL', sandbox: 'SANDBOX', sessions: 'SESSIONS'/.test(src) &&
+    /ui\.checkValues\[key\]\.textContent = factText\(F\[key\]\)/.test(src))
   check('E2 第 n 步点亮第 n 项，前项转已读态', /function setChecks\(active\)[\s\S]{0,360}dsu-past/.test(src))
   check('E3 十六进制瀑布由 hash+model+bundle 派生', /var seed = String\(F\.hash \|\| 'DSHBOOT'\) \+ '\|' \+ String\(F\.model \|\| ''\)/.test(src))
-  check('E4 信号轨迹相位由 hash 派生', /function trace\(\)[\s\S]{0,900}var seed = String\(F\.hash \|\| 'DSHBOOT'\)[\s\S]{0,200}2166136261/.test(src))
+  check('E4 信号轨迹相位由 hash 派生', /ui\.updateTrace = function \(\) \{\s*var seed = String\(F\.hash \|\| 'DSHBOOT'\)\s*var hash = 2166136261/.test(src))
   check('E5 清单位于屏幕右侧', /\.dsu-checks \{\s*position: absolute;\s*right: 46px/.test(cssCode))
 
   /* ── 版式：清单下移后与十六进制瀑布留净空（按 1020 高设计基准） ── */

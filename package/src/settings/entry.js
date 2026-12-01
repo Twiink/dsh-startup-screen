@@ -8,7 +8,7 @@ export function createPlugin(react) {
     link.rel = 'stylesheet'; link.href = base + '/settings.css'; link.dataset.pluginCss = 'dsh-startup-screen'
     document.head.appendChild(link)
   }
-  const Panel = createPanel(react, API)
+  const Panel = createPanel(react, API, () => selfBootEntry(API, { manual: true }))
   const h = react.createElement
   const inject = ['slots']
   function apply(ctx) {

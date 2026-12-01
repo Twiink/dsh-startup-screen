@@ -1,0 +1,98 @@
+diff --git a/deepseek-harness-gate.mjs b/deepseek-harness-gate.mjs
+--- a/deepseek-harness-gate.mjs
++++ b/deepseek-harness-gate.mjs
+@@ -4,3 +4,4 @@
+ import { readFileSync } from 'node:fs'
++import { createGatewayStartup, startupReturnPath } from './startup-screen/lib/gateway.js'
+ import http from 'node:http'
+ import { URL, URLSearchParams } from 'node:url'
+@@ -27,4 +28,5 @@
+ const HERO_ASSET = readFileSync(new URL('./assets/deepseek-harness-bg.png', import.meta.url))
+ const failures = new Map()
++const startup = createGatewayStartup({ origin: process.env.DSH_GATE_STARTUP_ORIGIN })
+ const TAB_GUARD_SCRIPT = `
+ (() => {
+@@ -414,33 +416,48 @@
+ async function verifyRequest(req, res) {
++  const animated = startup.wantsJson(req)
++  if (animated && !startup.acceptsJson(req)) {
++    startup.sendResult(res, 403, { ok: false })
++    return
++  }
++  function fail(returnPath, error, status) {
++    if (animated) startup.sendResult(res, status === 200 ? 401 : status, { ok: false })
++    else sendGatePage(res, returnPath, error, status)
++  }
+   const address = clientAddress(req)
+   if (isRateLimited(address)) {
+-    sendGatePage(res, '/', '尝试次数过多，请稍后再试', 429)
++    fail('/', '尝试次数过多，请稍后再试', 429)
+     return
+   }
+   let body
+   try { body = await readBody(req) } catch {
+-    sendGatePage(res, '/', '请求无效，请重新输入', 400)
++    fail('/', '请求无效，请重新输入', 400)
+     return
+   }
+   const params = new URLSearchParams(body)
+-  const returnPath = safeReturnPath(params.get('return') ?? '/')
++  const returnPath = startupReturnPath(params.get('return'))
+   const code = (params.get('code') ?? '').replace(/\s/g, '')
+   if (!validTotp(code)) {
+     const failure = recordFailure(address)
+     const limited = failure.limited || isRateLimited(address)
+-    sendGatePage(res, returnPath, limited ? '尝试次数过多，请稍后再试' : '密钥无效，请检查后重试', limited ? 429 : 200)
++    fail(returnPath, limited ? '尝试次数过多，请稍后再试' : '密钥无效，请检查后重试', limited ? 429 : 200)
+     return
+   }
+   resetFailure(address)
+   try {
+     const upstreamCookies = await exchangeDshBrowserSession(req)
++    const cookies = [sessionCookie(createSession()), ...upstreamCookies]
++    const redirectTo = withBootFlag(returnPath)
++    if (animated) {
++      startup.sendResult(res, 200, { ok: true, redirectTo }, cookies)
++      return
++    }
+     res.writeHead(303, {
+-      'Set-Cookie': [sessionCookie(createSession()), ...upstreamCookies],
+-      Location: withBootFlag(returnPath),
++      'Set-Cookie': cookies,
++      Location: redirectTo,
+       'Cache-Control': 'no-store',
+     })
+     res.end()
+   } catch {
+-    sendGatePage(res, returnPath, '服务暂时不可用，请稍后重试', 503)
++    fail(returnPath, '服务暂时不可用，请稍后重试', 503)
+   }
+ }
+@@ -448,6 +465,7 @@
+ const server = http.createServer(async (req, res) => {
+   const parsedUrl = requestUrl(req)
+   const pathname = parsedUrl.pathname
++  if (await startup.serveAsset(req, res, pathname)) return
+   if (pathname === HERO_ASSET_PATH && req.method === 'GET') {
+     sendHeroAsset(res)
+     return
+@@ -471,5 +489,6 @@
+   if (pathname === ACCESS_PATH && req.method === 'GET') {
+-    sendGatePage(res, '/')
++    const target = startupReturnPath(parsedUrl.searchParams.get('return'))
++    if (parsedUrl.searchParams.get('basic') === '1' || !startup.sendPage(res, target)) sendGatePage(res, target)
+     return
+   }
+   if (pathname === GATE_PREFIX && req.method === 'GET') {
+@@ -493,9 +512,10 @@
+   if (!hasValidSession(req)) {
+     if (pathname.startsWith('/api/') || req.headers.accept?.includes('application/json')) {
+       sendText(res, 401, 'Authentication required\n', { 'WWW-Authenticate': 'TOTP' })
+     } else {
+-      sendGatePage(res, '/')
++      const target = startupReturnPath(req.url)
++      if (!isDocumentRequest(req) || !startup.sendPage(res, target)) sendGatePage(res, target)
+     }
+     return
+   }
+   proxyHttp(req, res)

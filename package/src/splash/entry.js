@@ -11,19 +11,15 @@ import { createAudio } from './audio.js'
 import { createBgm } from './bgm.js'
 import { createVoice } from './voice.js'
 
-(function () {
-  'use strict'
-
+export function startSplash({ verification = null, onComplete = null, onFailure = null, config } = {}) {
   if (window.__DSH_STARTUP_LOADED__) return
   window.__DSH_STARTUP_LOADED__ = true
 
   var ROOT_ID = 'dsh-startup-root'
   var retired = false
 
-  function cfg() {
-    var raw = (window.__DSH_STARTUP__ && typeof window.__DSH_STARTUP__ === 'object')
-      ? window.__DSH_STARTUP__
-      : {}
+  function cfg(raw) {
+    if (!raw || typeof raw !== 'object') raw = {}
     var out = {}
     for (var k in DEFAULTS) if (Object.prototype.hasOwnProperty.call(DEFAULTS, k)) out[k] = DEFAULTS[k]
     for (var k2 in raw) {
@@ -32,26 +28,26 @@ import { createVoice } from './voice.js'
       }
     }
     out.speed = Math.min(3, Math.max(0.35, Number(out.speed) || 1))
-    out.identity = String(out.identity || DEFAULTS.identity).slice(0, 64)
+    out.identity = String(verification ? out.identity : out.identity || DEFAULTS.identity).slice(0, 64)
     /* 代号取身份名称里的字母数字；纯中文名字取不到时退回 OPERATOR */
     out.identityId = String(out.identityId ?? '').trim().slice(0, 64)
     if (!out.identityId) out.identityId = out.identity.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12)
-    if (!out.identityId) out.identityId = 'OPERATOR'
+    if (!out.identityId && !verification) out.identityId = 'OPERATOR'
     return { ...out, ...normalizePresentation(out) }
   }
 
-  var C = cfg()
-  var gate = getGate(C)
+  var C = cfg(config ?? window.__DSH_STARTUP__)
+  var gate = getGate(C, verification)
   gate.initialize()
 
   /* 宿主采来的**真实事实**（批次 3）。取不到就整块空对象，界面显示 "—" ——
      不假装有数据，也不会因为某个服务缺失而报错。 */
   var F = (C.facts && typeof C.facts === 'object') ? C.facts : {}
-  var STEPS = BASE_STEPS.map(function (step, index) {
+  function stepCopy(step, index) {
     var copy = {}
     for (var key in C.steps[index]) copy[key] = formatCopy(C.steps[index][key], C, F)
     return { ...step, ...copy }
-  })
+  }
   function factText(v) {
     return (v === null || v === undefined || v === '') ? '—' : String(v)
   }
@@ -230,7 +226,7 @@ import { createVoice } from './voice.js'
 
   function setStepCount(i, code) {
     root.dataset.stage = String(i)
-    var totalSteps = STEPS.length + 1
+    var totalSteps = BASE_STEPS.length + 1
     ui.stepcount.textContent = '[ ' + String(i).padStart(2, '0') + ' / ' +
       String(totalSteps).padStart(2, '0') + ' ] ' + code
   }
@@ -277,7 +273,7 @@ import { createVoice } from './voice.js'
     ui.hex.hidden = true
   }
 
-  var view = createView(C, F, STEPS, factText)
+  var view = createView(C, F, BASE_STEPS, factText)
   var root = view.root
   var ui = view.ui
   root.dataset.stage = '0'
@@ -308,11 +304,12 @@ import { createVoice } from './voice.js'
 
   /* 语音/音效接线：声卡要等用户手势才能出声，这里挂一次性解锁 */
   voice.attach(q('.dsu-voice'))
-  ;(function preloadVoices() {
-    if (C.voiceSource === 'tts') return
-    for (var i = 0; i < STEPS.length; i++) if (STEPS[i].audio) audio.ensureAsset(STEPS[i].audio)
+  function preloadVoices() {
+    if (C.voiceSource === 'tts' || (verification && !C.voice)) return
+    for (var i = 0; i < BASE_STEPS.length; i++) if (BASE_STEPS[i].audio) audio.ensureAsset(BASE_STEPS[i].audio)
     audio.ensureAsset('line-6')   /* 终幕欢迎语 */
-  })()
+  }
+  preloadVoices()
   /* 背景音乐：建好元素并**立即起播**，不等任何点击。
      桌面端 Electron 的 autoplayPolicy 默认宽松，所以黑幕一上来就有音乐；
      web profile 的浏览器默认策略会拦下来，start() 会自己复位，退回
@@ -405,7 +402,8 @@ import { createVoice } from './voice.js'
         setStepCount(0, 'BOOT')
         setSlats(0)
         /* 自检行用真实数字：插件条目数 / 活跃数 / 会话数，全部来自宿主 ctx */
-        setSubtitle(
+        if (verification) setSubtitle('等待接入验证…', 'AWAITING ACCESS VERIFICATION')
+        else setSubtitle(
           '系统自检中… 插件 ' + factText(F.plugins) + ' · 活跃 ' + factText(F.activePlugins) + ' · 会话 ' + factText(F.sessions),
           'SYSTEM SELF-CHECK · ' + factText(F.activePlugins) + '/' + factText(F.plugins) + ' ACTIVE'
         )
@@ -417,6 +415,7 @@ import { createVoice } from './voice.js'
       /* 终幕 */
       .then(function () { return finale() })
       .catch(function (err) {
+        if (onFailure) { onFailure(); return }
         try { console.warn('[dsh-startup-screen] 动画异常，直接揭幕：', err) } catch (e2) {}
         return finish()
       })
@@ -424,9 +423,10 @@ import { createVoice } from './voice.js'
 
   function stepLoop() {
     var chain = Promise.resolve()
-    STEPS.forEach(function (step, i) {
+    BASE_STEPS.forEach(function (baseStep, i) {
       chain = chain.then(function () {
         if (finished) return
+        var step = stepCopy(baseStep, i)
         var n = i + 1
         ui.readout.hidden = !step.hex
         if (!step.assembleLogo) { ui.logo.classList.remove('dsu-in'); ui.dots.hidden = true }
@@ -482,9 +482,19 @@ import { createVoice } from './voice.js'
           return wait(Math.max(0, target - (spoken || 0)))
         }
 
+        if (step.action === 'confirm' && verification) {
+          return wait(520).then(function () { return gate.ensure({ identityStage: true }) }).then(function () {
+            ui.caret.classList.remove('dsu-on')
+            return showVerifiedIdentity()
+          }).then(function () { return spoke })
+        }
         if (step.action === 'grant' || step.action === 'confirm') {
           showAction(step)
-          return wait(520).then(function () { return step.action === 'confirm' && !gate.isUnlocked() ? gate.ensure({ identityStage: true }) : waitAction() }).then(function () {
+          var reveal = wait(520)
+          var action = step.action === 'confirm' && !gate.isUnlocked()
+            ? reveal.then(function () { return gate.isUnlocked() ? waitAction() : gate.ensure({ identityStage: true }) })
+            : waitAction()
+          return Promise.all([reveal, action]).then(function () {
             hideAction()
             audio.confirm()
             ui.caret.classList.remove('dsu-on')
@@ -511,21 +521,45 @@ import { createVoice } from './voice.js'
     ui.btnEn.textContent = step.btnEn
     ui.action.hidden = false
     ui.card.hidden = step.action !== 'confirm'
-    if (step.action === 'confirm') {
-      ui.card.innerHTML = ''
-      /* 纯中文标签 + 数字/名称，去掉英文双写与主机行，别堆信息 */
-      var rows = identityRows(C)
-      ui.card.hidden = rows.length === 0
-      rows.forEach(function (r) {
-        var row = el('div', 'dsu-card-row')
-        row.appendChild(el('span', null, r[0]))
-        row.appendChild(el('b', r[2] === 'name' ? 'dsu-zhname' : null, r[1]))
-        ui.card.appendChild(row)
-      })
-    }
+    if (step.action === 'confirm') showIdentityRows()
     ui.hint.textContent = C.actionHint
     ui.action.classList.add('dsu-in')
     ui.btn.classList.add('dsu-pulse')
+  }
+
+  function showIdentityRows() {
+    ui.card.textContent = ''
+    var rows = identityRows(C)
+    ui.card.hidden = rows.length === 0
+    rows.forEach(function (r) {
+      var row = el('div', 'dsu-card-row')
+      row.appendChild(el('span', null, r[0]))
+      row.appendChild(el('b', r[2] === 'name' ? 'dsu-zhname' : null, r[1]))
+      ui.card.appendChild(row)
+    })
+  }
+
+  function showVerifiedIdentity() {
+    var presentation = verification.getPresentation()
+    if (!presentation) return
+    Object.assign(C, cfg(presentation.config))
+    Object.assign(F, presentation.facts)
+    view.updateContent()
+    voice.load()
+    audio.confirm()
+    preloadVoices()
+    bgm.prepare()
+    bgm.start()
+    var step = stepCopy(BASE_STEPS[1], 1)
+    ui.statusZh.textContent = step.zh
+    ui.subEn.textContent = step.en
+    setSubtitle(step.log, step.logEn)
+    showIdentityRows()
+    if (ui.card.hidden) return
+    ui.action.hidden = false
+    ui.action.classList.add('dsu-in')
+    ui.btn.hidden = ui.hint.hidden = true
+    return wait(1500).then(hideAction)
   }
 
   function hideAction() {
@@ -663,6 +697,7 @@ import { createVoice } from './voice.js'
     root.classList.add('dsu-gone')
     setTimeout(function () {
       if (root && root.parentNode) root.parentNode.removeChild(root)
+      if (onComplete) onComplete()
       try { window.dispatchEvent(new CustomEvent('dsh-startup:done')) } catch (err) { /* noop */ }
     }, ms(900))
   }
@@ -672,7 +707,7 @@ import { createVoice } from './voice.js'
   }
 
   /* 对外 API：settings 面板里的"立即预览"按钮和重播都走它 */
-  window.__DSH_STARTUP_API__ = {
+  if (!verification) window.__DSH_STARTUP_API__ = {
     /* 设置页试听与冒烟测试用：直接念一行 */
     speak: function (en, zh) { voice.say(en, zh) },
     speakName: function (n) { return voice.speakName(n) },
@@ -694,4 +729,4 @@ import { createVoice } from './voice.js'
   } else {
     run()
   }
-})()
+}

@@ -1,5 +1,5 @@
 import { getGate } from '../auth/gate.js'
-export function selfBootEntry(API) {
+export function selfBootEntry(API, { manual = false } = {}) {
     var BOOT_ROUTE = window.__DSH_STARTUP_BASE__ || '/dsh-startup'
 
     function readFlag(store, key) {
@@ -119,6 +119,7 @@ export function selfBootEntry(API) {
       try {
         if (typeof window === 'undefined' || typeof document === 'undefined') return
         if (!document.body) return
+        if (document.querySelector('meta[name="dsh-startup-mode"][content="rainyun"]')) return
         if (window.__DSH_STARTUP_BOOT__) return          /* 已被 Host 或本侧接管 */
         if (window.__DSH_STARTUP__) return               /* 配置已在页面上：Host 注入过 */
         if (document.getElementById('dsh-startup-root')) return
@@ -130,6 +131,7 @@ export function selfBootEntry(API) {
           .then(function (j) { return j && j.ok === true ? j.config : null })
           .catch(function () { return null })
           .then(function (cfg) {
+            if (cfg?.entryMode === 'rainyun') return
             cfg = cfg || { enabled: false, auth: { enabled: true, error: '无法读取启动验证状态，请重新连接。' } }
             var today = new Date().toISOString().slice(0, 10)
             var shown = cfg.enabled === false || (cfg.mode === 'session' && readFlag('sessionStorage', 'dsh-startup-screen:shown') === '1') || (cfg.mode === 'daily' && readFlag('localStorage', 'dsh-startup-screen:day') === today)
@@ -140,7 +142,16 @@ export function selfBootEntry(API) {
           .catch(function () { /* 自举失败就算了，页面本来就是好的 */ })
       } catch (e) { /* 自举是兜底，绝不许把宿主带崩 */ }
     }
-
+  if (manual) {
+    return fetch(BOOT_ROUTE + '/launch', { headers: { Accept: 'application/json' }, cache: 'no-store', redirect: 'error' })
+      .then(async function (response) {
+        const data = await response.json()
+        if (!response.ok || data.ok !== true) throw new Error('无法读取动画配置。')
+        window.__DSH_STARTUP_NO_ANIMATION__ = false
+        window.__DSH_STARTUP_SKIP__ = false
+        injectRoot({ ...data.config, facts: data.facts, enabled: true, mode: 'always' })
+      })
+  }
 
   selfBoot()
 }
